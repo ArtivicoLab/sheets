@@ -1,7 +1,7 @@
 // Offline support: serve the app from the phone, refresh files in the background when online.
 // CACHE carries the app version: keep it equal to getVersion() in js/data/getVersion.js.
 // Changing it makes every phone drop the old files and load the new release.
-const CACHE = 'activity-1.0.0';
+const CACHE = 'activity-1.0.1';
 // Every file the app needs, saved on install so it opens with no signal on the very first try.
 // When you add or rename a file in js/, add it here too.
 const CORE = [
