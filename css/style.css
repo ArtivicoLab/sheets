@@ -335,3 +335,12 @@ button,a,.code{-webkit-touch-callout:none}
 .tour-nav button.primary{width:auto;background:var(--focus,var(--accent));color:var(--on-focus,var(--on-accent));border-color:transparent}
 .tour-skip{background:transparent;border:0;color:var(--muted);min-height:46px;padding:8px 6px;font-weight:700}
 @media (prefers-reduced-motion:reduce){.tour,.tour-card.step-in,.tour-hole{animation:none !important;transition:none !important}}
+
+/* ---------- Version watermark (top center) ---------- */
+:root{--top:calc(16px + env(safe-area-inset-top))}
+.version-badge{position:fixed;top:calc(1px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:4px;padding:1px 8px 1px 6px;border-radius:999px;background:color-mix(in srgb,var(--surface) 70%,transparent);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);color:var(--muted);font-size:.6rem;font-weight:800;letter-spacing:.06em;line-height:1.4;opacity:.75;pointer-events:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.version-badge .icon svg{width:12px;height:12px;stroke-width:2.2;color:var(--focus,var(--accent))}
+.version-badge .icon{animation:truck-rock 3.2s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes truck-rock{0%,70%,100%{transform:translateX(0) rotate(0)}76%{transform:translateX(1.5px) rotate(-6deg)}84%{transform:translateX(-1px) rotate(3deg)}92%{transform:translateX(.5px) rotate(0)}}
+@media print{.version-badge{display:none !important}}
+@media (prefers-reduced-motion:reduce){.version-badge .icon{animation:none}}

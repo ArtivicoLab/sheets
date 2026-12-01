@@ -75,6 +75,8 @@ Entry shape: `id, date, location, taps[{code, time}], codes[] (unique, derived),
 
 ## Offline (PWA)
 
+- Version: `js/data/getVersion.js` is shown as a watermark at the top of every screen. Every release, bump it and set the same number in `CACHE` in `sw.js` (`activity-<version>`), so the watermark on the phone shows the release is live.
+
 - `sw.js` saves every app file on install so the app opens with no signal. When you add or rename a file, add it to `CORE` in `sw.js` and bump `CACHE`.
 - `manifest.webmanifest` and `icons/` make it installable (Add to Home Screen).
 

@@ -1,6 +1,7 @@
 // Offline support: serve the app from the phone, refresh files in the background when online.
-// Bump CACHE to force every phone to drop old files.
-const CACHE = 'activity-v8';
+// CACHE carries the app version: keep it equal to getVersion() in js/data/getVersion.js.
+// Changing it makes every phone drop the old files and load the new release.
+const CACHE = 'activity-1.0.0';
 // Every file the app needs, saved on install so it opens with no signal on the very first try.
 // When you add or rename a file in js/, add it here too.
 const CORE = [
@@ -12,6 +13,7 @@ const CORE = [
   './js/data/getPayRates.js',
   './js/data/getThemes.js',
   './js/data/getTourSteps.js',
+  './js/data/getVersion.js',
   './js/entries/countByCode.js',
   './js/entries/deleteEntry.js',
   './js/entries/draftToEntry.js',
@@ -79,6 +81,7 @@ const CORE = [
   './js/ui/renderStopScreen.js',
   './js/ui/renderSummary.js',
   './js/ui/renderTabs.js',
+  './js/ui/renderVersionBadge.js',
   './js/ui/renderThemesView.js',
   './js/ui/renderWeekNav.js',
   './js/ui/renderWeekView.js',

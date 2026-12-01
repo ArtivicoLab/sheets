@@ -36,6 +36,7 @@ import { registerServiceWorker } from './lib/registerServiceWorker.js';
 import { isInstalled } from './lib/isInstalled.js';
 import { renderInstallHelp } from './ui/renderInstallHelp.js';
 import { startTour } from './ui/startTour.js';
+import { renderVersionBadge } from './ui/renderVersionBadge.js';
 import { loadTourSeen } from './storage/loadTourSeen.js';
 import { saveTourSeen } from './storage/saveTourSeen.js';
 import { loadRates } from './storage/loadRates.js';
@@ -59,7 +60,7 @@ function init() {
   const state = { rates: loadRates(), entries, view: route.view, week: route.week ? weekStart(route.week) : weekStart(todayString()), editing: null, draft };
   const main = document.getElementById('app');
   const nav = el('nav', { className: 'tabs' });
-  document.body.append(nav);
+  document.body.append(nav, renderVersionBadge());
   setInterval(() => document.querySelectorAll('.clock').forEach((n) => { n.textContent = formatClock(); }), 1000);
 
   const save = (entries) => {
