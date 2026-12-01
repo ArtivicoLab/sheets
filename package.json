@@ -1,0 +1,9 @@
+{
+  "name": "activity",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Static HTML/CSS/JS app to track Walmart activities for pay",
+  "scripts": {
+    "start": "npx serve ."
+  }
+}
