@@ -3,7 +3,7 @@ import { getTourSteps } from '../data/getTourSteps.js';
 
 // Spotlight walkthrough: dims the screen, highlights one part at a time, and explains it.
 // onClose(dontShowAgain) runs when the driver skips or finishes.
-export function startTour({ dontShowAgain = true, onClose }) {
+export function startTour({ dontShowAgain = false, onClose }) {
   const steps = getTourSteps();
   let index = 0;
   const hole = el('div', { className: 'tour-hole' });

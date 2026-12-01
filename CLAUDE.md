@@ -71,7 +71,7 @@ Entry shape: `id, date, location, taps[{code, time}], codes[] (unique, derived),
 
 ## First-time tour
 
-- `js/ui/startTour.js` spotlights parts of the Log screen using the steps in `js/data/getTourSteps.js` (each step targets a CSS selector). It opens on first launch until the driver keeps "Don't show this again" ticked (`activity_tour_seen`), and the ? button at the top replays it. If you rename a class a step targets, update the step.
+- `js/ui/startTour.js` spotlights parts of the Log screen using the steps in `js/data/getTourSteps.js` (each step targets a CSS selector). It opens on every launch until the driver ticks "Don't show this again" (`activity_tour_seen`). The box is never pre-ticked; the driver decides. The ? button at the top replays it and shows their earlier choice. If you rename a class a step targets, update the step.
 
 ## Offline (PWA)
 

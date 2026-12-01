@@ -172,7 +172,8 @@ function init() {
     e.preventDefault();
     installPrompt = e;
   });
-  const tour = () => startTour({ dontShowAgain: true, onClose: (dontShow) => saveTourSeen(dontShow) });
+  // The box starts unticked; the driver decides. When replayed with ?, it shows their earlier choice.
+  const tour = () => startTour({ dontShowAgain: loadTourSeen(), onClose: (dontShow) => saveTourSeen(dontShow) });
 
   const render = () => {
     writeRoute(state.view, state.week);
