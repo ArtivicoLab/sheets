@@ -69,6 +69,10 @@ Entry shape: `id, date, location, taps[{code, time}], codes[] (unique, derived),
 - Build DOM with `el()`; never put user text in innerHTML.
 - Money is formatted with `js/lib/formatMoney.js`.
 
+## First-time tour
+
+- `js/ui/startTour.js` spotlights parts of the Log screen using the steps in `js/data/getTourSteps.js` (each step targets a CSS selector). It opens on first launch until the driver keeps "Don't show this again" ticked (`activity_tour_seen`), and the ? button at the top replays it. If you rename a class a step targets, update the step.
+
 ## Offline (PWA)
 
 - `sw.js` saves every app file on install so the app opens with no signal. When you add or rename a file, add it to `CORE` in `sw.js` and bump `CACHE`.

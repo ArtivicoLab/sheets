@@ -35,6 +35,9 @@ import { clearAll } from './storage/clearAll.js';
 import { registerServiceWorker } from './lib/registerServiceWorker.js';
 import { isInstalled } from './lib/isInstalled.js';
 import { renderInstallHelp } from './ui/renderInstallHelp.js';
+import { startTour } from './ui/startTour.js';
+import { loadTourSeen } from './storage/loadTourSeen.js';
+import { saveTourSeen } from './storage/saveTourSeen.js';
 import { loadRates } from './storage/loadRates.js';
 import { estimatePay } from './entries/estimatePay.js';
 
@@ -88,6 +91,7 @@ function init() {
       editing: Boolean(editing),
       getLast: (id) => previousOdometer(state.entries, id),
       // Install: Android/Chrome gets the real prompt; iPhone gets the two-step help card.
+      onHelp: () => tour(),
       canInstall: () => !isInstalled(),
       onInstall: async () => {
         if (installPrompt) {
@@ -168,6 +172,8 @@ function init() {
     e.preventDefault();
     installPrompt = e;
   });
+  const tour = () => startTour({ dontShowAgain: true, onClose: (dontShow) => saveTourSeen(dontShow) });
+
   const render = () => {
     writeRoute(state.view, state.week);
     const shown = state.editing ? null : state.view;
@@ -188,6 +194,11 @@ function init() {
 
   render();
   registerServiceWorker();
+  // First-time walkthrough: opens on the Log tab until the driver ticks "Don't show this again".
+  if (!loadTourSeen()) {
+    if (state.view !== 'log') go('log');
+    setTimeout(tour, 650);
+  }
   window.addEventListener('appinstalled', () => render());
 }
 

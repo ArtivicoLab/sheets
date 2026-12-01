@@ -30,7 +30,7 @@ const ORDER = Object.keys(FIELD_KEYS);
 // The location is compared when typing is finished (Next box, another box, or an activity tap),
 // so retyping the same location never creates a row. Del or Clear first edits the current location in place.
 // No save or next-line step.
-export function renderStopScreen({ draft, editing, canInstall, onInstall, getDayTaps, getLast, getTodayCount, getTodayPay, getRates, locations, onChange, onNewLocation, onDone, onDelete }) {
+export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp, getDayTaps, getLast, getTodayCount, getTodayPay, getRates, locations, onChange, onNewLocation, onDone, onDelete }) {
   const root = el('div', { className: 'stop' });
   let active = 'location';
   let fresh = true; // first key into a box replaces its value
@@ -265,6 +265,7 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, getDay
         editing ? null : pill('Pay', flipTo(true)),
         !editing && canInstall() ? el('button', { type: 'button', className: 'pill-btn install-btn', 'aria-label': 'Install app', title: 'Install app', onclick: onInstall }, icon('install')) : null,
         pill('Edit', () => { showDetails = true; draw(); }),
+        editing ? null : el('button', { type: 'button', className: 'pill-btn help-btn', 'aria-label': 'How to use the app', title: 'How to use the app', textContent: '?', onclick: onHelp }),
       ];
     }
     const head = el('div', { className: 'stop-head appbar' }, [

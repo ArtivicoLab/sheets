@@ -1,6 +1,6 @@
 // Offline support: serve the app from the phone, refresh files in the background when online.
 // Bump CACHE to force every phone to drop old files.
-const CACHE = 'activity-v7';
+const CACHE = 'activity-v8';
 // Every file the app needs, saved on install so it opens with no signal on the very first try.
 // When you add or rename a file in js/, add it here too.
 const CORE = [
@@ -11,6 +11,7 @@ const CORE = [
   './js/data/getActivityCodes.js',
   './js/data/getPayRates.js',
   './js/data/getThemes.js',
+  './js/data/getTourSteps.js',
   './js/entries/countByCode.js',
   './js/entries/deleteEntry.js',
   './js/entries/draftToEntry.js',
@@ -61,10 +62,12 @@ const CORE = [
   './js/storage/loadEntries.js',
   './js/storage/loadRates.js',
   './js/storage/loadTheme.js',
+  './js/storage/loadTourSeen.js',
   './js/storage/requestPersist.js',
   './js/storage/saveDraft.js',
   './js/storage/saveEntries.js',
   './js/storage/saveTheme.js',
+  './js/storage/saveTourSeen.js',
   './js/ui/renderCodePicker.js',
   './js/ui/renderEraseButton.js',
   './js/ui/renderInstallHelp.js',
@@ -80,6 +83,7 @@ const CORE = [
   './js/ui/renderWeekNav.js',
   './js/ui/renderWeekView.js',
   './js/ui/showToast.js',
+  './js/ui/startTour.js',
 ];
 
 self.addEventListener('install', (event) => {
