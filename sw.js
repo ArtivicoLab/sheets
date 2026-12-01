@@ -1,0 +1,120 @@
+// Offline support: serve the app from the phone, refresh files in the background when online.
+// Bump CACHE to force every phone to drop old files.
+const CACHE = 'activity-v7';
+// Every file the app needs, saved on install so it opens with no signal on the very first try.
+// When you add or rename a file in js/, add it here too.
+const CORE = [
+  './', './index.html', './css/style.css', './manifest.webmanifest', './about.html', './privacy.html',
+  './icons/icon.svg', './icons/icon-192.png', './icons/apple-touch-icon.png',
+  './js/app.js',
+  './js/page.js',
+  './js/data/getActivityCodes.js',
+  './js/data/getPayRates.js',
+  './js/data/getThemes.js',
+  './js/entries/countByCode.js',
+  './js/entries/deleteEntry.js',
+  './js/entries/draftToEntry.js',
+  './js/entries/entriesInWeek.js',
+  './js/entries/estimatePay.js',
+  './js/entries/getTaps.js',
+  './js/entries/isDraftEmpty.js',
+  './js/entries/mergeEntries.js',
+  './js/entries/mileTotals.js',
+  './js/entries/newDraft.js',
+  './js/entries/previousOdometer.js',
+  './js/entries/recentLocations.js',
+  './js/entries/tapPay.js',
+  './js/entries/timedTotals.js',
+  './js/entries/toDraft.js',
+  './js/entries/upsertEntry.js',
+  './js/lib/addDays.js',
+  './js/lib/applyTheme.js',
+  './js/lib/buzz.js',
+  './js/lib/completeOdometer.js',
+  './js/lib/downloadFile.js',
+  './js/lib/el.js',
+  './js/lib/formatClock.js',
+  './js/lib/formatDayLabel.js',
+  './js/lib/formatDuration.js',
+  './js/lib/formatLongDay.js',
+  './js/lib/formatMoney.js',
+  './js/lib/formatShortDate.js',
+  './js/lib/formatTap.js',
+  './js/lib/formatTime.js',
+  './js/lib/icon.js',
+  './js/lib/isInstalled.js',
+  './js/lib/isWeekend.js',
+  './js/lib/makeId.js',
+  './js/lib/mileTotalsText.js',
+  './js/lib/minutesBetween.js',
+  './js/lib/nowTime.js',
+  './js/lib/ordinal.js',
+  './js/lib/parseDate.js',
+  './js/lib/printTitle.js',
+  './js/lib/readRoute.js',
+  './js/lib/registerServiceWorker.js',
+  './js/lib/todayString.js',
+  './js/lib/weekStart.js',
+  './js/lib/writeRoute.js',
+  './js/storage/clearAll.js',
+  './js/storage/loadDraft.js',
+  './js/storage/loadEntries.js',
+  './js/storage/loadRates.js',
+  './js/storage/loadTheme.js',
+  './js/storage/requestPersist.js',
+  './js/storage/saveDraft.js',
+  './js/storage/saveEntries.js',
+  './js/storage/saveTheme.js',
+  './js/ui/renderCodePicker.js',
+  './js/ui/renderEraseButton.js',
+  './js/ui/renderInstallHelp.js',
+  './js/ui/renderKeypad.js',
+  './js/ui/renderMoreView.js',
+  './js/ui/renderPayPanel.js',
+  './js/ui/renderSheet.js',
+  './js/ui/renderSheetRow.js',
+  './js/ui/renderStopScreen.js',
+  './js/ui/renderSummary.js',
+  './js/ui/renderTabs.js',
+  './js/ui/renderThemesView.js',
+  './js/ui/renderWeekNav.js',
+  './js/ui/renderWeekView.js',
+  './js/ui/showToast.js',
+];
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+// The page sends the list of files it loaded so every module is available offline.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'cache') {
+    event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(event.data.urls)).catch(() => {}));
+  }
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(request, { ignoreSearch: true });
+    const network = fetch(request)
+      .then((response) => {
+        if (response.ok) cache.put(request, response.clone());
+        return response;
+      })
+      .catch(() => cached);
+    event.waitUntil(network);
+    return cached || network;
+  })());
+});

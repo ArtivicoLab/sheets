@@ -1,8 +1,194 @@
+import { el } from './lib/el.js';
+import { nowTime } from './lib/nowTime.js';
+import { formatClock } from './lib/formatClock.js';
+import { todayString } from './lib/todayString.js';
+import { weekStart } from './lib/weekStart.js';
+import { readRoute } from './lib/readRoute.js';
+import { writeRoute } from './lib/writeRoute.js';
+import { printTitle } from './lib/printTitle.js';
 import { loadEntries } from './storage/loadEntries.js';
+import { saveEntries } from './storage/saveEntries.js';
+import { loadDraft } from './storage/loadDraft.js';
+import { saveDraft } from './storage/saveDraft.js';
+import { requestPersist } from './storage/requestPersist.js';
+import { upsertEntry } from './entries/upsertEntry.js';
+import { isDraftEmpty } from './entries/isDraftEmpty.js';
+import { draftToEntry } from './entries/draftToEntry.js';
+import { deleteEntry } from './entries/deleteEntry.js';
+import { mergeEntries } from './entries/mergeEntries.js';
+import { entriesInWeek } from './entries/entriesInWeek.js';
+import { recentLocations } from './entries/recentLocations.js';
+import { previousOdometer } from './entries/previousOdometer.js';
+import { newDraft } from './entries/newDraft.js';
+import { toDraft } from './entries/toDraft.js';
+import { getTaps } from './entries/getTaps.js';
+import { renderTabs } from './ui/renderTabs.js';
+import { renderStopScreen } from './ui/renderStopScreen.js';
+import { renderWeekView } from './ui/renderWeekView.js';
+import { renderMoreView } from './ui/renderMoreView.js';
+import { renderThemesView } from './ui/renderThemesView.js';
+import { getThemes } from './data/getThemes.js';
+import { applyTheme } from './lib/applyTheme.js';
+import { loadTheme } from './storage/loadTheme.js';
+import { saveTheme } from './storage/saveTheme.js';
+import { clearAll } from './storage/clearAll.js';
+import { registerServiceWorker } from './lib/registerServiceWorker.js';
+import { isInstalled } from './lib/isInstalled.js';
+import { renderInstallHelp } from './ui/renderInstallHelp.js';
+import { loadRates } from './storage/loadRates.js';
+import { estimatePay } from './entries/estimatePay.js';
 
 function init() {
-  const entries = loadEntries();
-  document.getElementById('app').textContent = `${entries.length} entries saved.`;
+  requestPersist();
+  // iPhone Safari only shows a pressed state on touch when a touch listener exists.
+  document.addEventListener('touchstart', () => {}, { passive: true });
+  const themes = getThemes();
+  let themeId = loadTheme();
+  applyTheme(themes.find((t) => t.id === themeId) || themes[0]);
+  let entries = loadEntries();
+  let draft = loadDraft();
+  if (draft) draft = toDraft(draft);
+  // The current line is always already in entries; a line from an earlier day is finished.
+  if (draft && !isDraftEmpty(draft)) entries = upsertEntry(entries, draftToEntry(draft, previousOdometer(entries, draft.id)));
+  if (!draft || draft.date !== todayString()) draft = newDraft(todayString());
+  saveEntries(entries);
+  const route = readRoute();
+  const state = { rates: loadRates(), entries, view: route.view, week: route.week ? weekStart(route.week) : weekStart(todayString()), editing: null, draft };
+  const main = document.getElementById('app');
+  const nav = el('nav', { className: 'tabs' });
+  document.body.append(nav);
+  setInterval(() => document.querySelectorAll('.clock').forEach((n) => { n.textContent = formatClock(); }), 1000);
+
+  const save = (entries) => {
+    state.entries = entries;
+    saveEntries(entries);
+  };
+  const go = (view, changes = {}) => {
+    Object.assign(state, { view, editing: null }, changes);
+    render();
+    window.scrollTo(0, 0);
+  };
+  const backToWeek = (date) => go('week', { week: weekStart(date) });
+
+  // Write a line straight into saved entries on every keystroke or tap.
+  const writeLine = (d) => {
+    const entry = draftToEntry(d, previousOdometer(state.entries, d.id));
+    save(isDraftEmpty(d) ? deleteEntry(state.entries, d.id) : upsertEntry(state.entries, entry));
+    if (d.id === state.draft.id) {
+      state.draft = d;
+      saveDraft(d);
+    }
+  };
+
+  const renderLog = () => {
+    const editing = state.editing;
+    const current = editing || state.draft;
+    return renderStopScreen({
+      draft: current,
+      editing: Boolean(editing),
+      getLast: (id) => previousOdometer(state.entries, id),
+      // Install: Android/Chrome gets the real prompt; iPhone gets the two-step help card.
+      canInstall: () => !isInstalled(),
+      onInstall: async () => {
+        if (installPrompt) {
+          installPrompt.prompt();
+          await installPrompt.userChoice;
+          installPrompt = null;
+          return;
+        }
+        document.body.append(renderInstallHelp());
+      },
+      getRates: () => state.rates,
+      getDayTaps: (date) => state.entries.filter((e) => e.date === date).flatMap((e) => getTaps(e)),
+      getTodayPay: () => {
+        const today = state.entries.filter((e) => e.date === current.date);
+        return estimatePay(today, state.rates);
+      },
+      getTodayCount: () => state.entries.filter((e) => e.date === current.date).reduce((n, e) => n + getTaps(e).length, 0),
+      locations: recentLocations(state.entries),
+      onChange: writeLine,
+      onNewLocation: () => {
+        state.draft = newDraft(todayString());
+        saveDraft(state.draft);
+        return state.draft;
+      },
+      onDone: () => backToWeek(editing.date),
+      onDelete: (id) => {
+        save(deleteEntry(state.entries, id));
+        if (id === state.draft.id) {
+          state.draft = newDraft(todayString());
+          saveDraft(state.draft);
+        }
+        backToWeek(editing.date);
+      },
+    });
+  };
+
+  const renderWeek = () => renderWeekView({
+    rates: state.rates,
+    week: entriesInWeek(state.entries, state.week),
+    start: state.week,
+    onWeek: (start) => go('week', { week: start }),
+    onEdit: (entry) => go('log', { editing: toDraft(entry) }),
+    // Delete one activity straight from the sheet; a row left with nothing in it is removed.
+    onRemoveTap: (id, index) => {
+      const row = state.entries.find((e) => e.id === id);
+      if (!row) return;
+      const d = id === state.draft.id ? state.draft : toDraft(row);
+      writeLine({ ...d, taps: d.taps.filter((_, i) => i !== index) });
+      render();
+    },
+    // The page title becomes the PDF file name, so name it after the week while printing.
+    onPrint: () => {
+      const before = document.title;
+      document.title = printTitle(state.week);
+      window.addEventListener('afterprint', () => { document.title = before; }, { once: true });
+      window.print();
+    },
+  });
+
+  const renderMore = () => renderMoreView({
+    entries: state.entries,
+    onImport: (incoming) => {
+      const before = state.entries.length;
+      save(mergeEntries(state.entries, incoming));
+      return state.entries.length - before;
+    },
+    onErase: () => {
+      clearAll();
+      location.replace(location.pathname + '#log');
+      location.reload();
+    },
+  });
+
+  let lastTab = null;
+  // Chrome and Android fire this when the app can be installed; keep it for the Install button.
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installPrompt = e;
+  });
+  const render = () => {
+    writeRoute(state.view, state.week);
+    const shown = state.editing ? null : state.view;
+    nav.replaceChildren(...renderTabs(shown, (view) => go(view), shown !== lastTab));
+    lastTab = shown;
+    const renderThemes = () => renderThemesView({
+      current: themeId,
+      onPick: (id) => {
+        themeId = id;
+        saveTheme(id);
+        applyTheme(themes.find((t) => t.id === id));
+        render();
+      },
+    });
+    const views = { log: renderLog, week: renderWeek, themes: renderThemes, more: renderMore };
+    main.replaceChildren(views[state.view]());
+  };
+
+  render();
+  registerServiceWorker();
+  window.addEventListener('appinstalled', () => render());
 }
 
 init();

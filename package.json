@@ -4,6 +4,6 @@
   "private": true,
   "description": "Static HTML/CSS/JS app to track Walmart activities for pay",
   "scripts": {
-    "start": "npx serve ."
+    "start": "python3 scripts/serve.py"
   }
 }
