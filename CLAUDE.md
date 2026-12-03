@@ -69,7 +69,8 @@ Entry shape: `id, date, location, taps[{code, time}], codes[] (unique, derived),
 - One function per file in `js/`; keep files short. File name matches the exported function name.
 - Design: themes in `js/data/getThemes.js` (9 color-coded where every code has its own color and icon, plus 10 calm ones), picked in the Themes tab and saved under `activity_theme_v2`. The main theme is "Color top band" (`header-band`). All colors come from CSS variables set by `js/lib/applyTheme.js`; never hard-code colors in components. The printed sheet stays plain black on white.
 - No "seen in app" or "missing" tracking. This is the driver's own record; they compare with Walmart themselves.
-- Activities are by day. No save or next-line step: every tap or key saves to localStorage immediately. A new sheet row starts only when (1) the date changes or (2) a different location is entered after activities were tapped at the current one. The location is compared when typing finishes, so retyping the same location never makes a row. Del or Clear first fixes the current location in place.
+- Activities are by day. No save or next-line step: every tap or key saves to localStorage immediately.
+- Stops (sheet rows): Location and Load # stay until changed or cleared and carry to the next stop (`carried`), not saved until something new happens there. A new stop starts on (1) a new date, (2) a second AR or AD on the same stop, or (3) typing a different location over one already entered on this stop. Typing a location on a stop whose location is empty or carried fills it in, so activities tapped first get it. Undo on the arrival that started a stop reopens the previous stop. Load miles and odometer never carry (no double counting).
 - No em-dashes or en-dashes in UI text. No emojis.
 - Data lives in localStorage under the `activity_entries` key. Only `js/storage/` touches localStorage.
 - Weeks run Saturday to Friday (`js/lib/weekStart.js`), confirmed by the pay stub.

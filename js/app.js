@@ -95,6 +95,13 @@ function init() {
       getLast: (id) => previousOdometer(state.entries, id),
       // Install: Android/Chrome gets the real prompt; iPhone gets the two-step help card.
       onHelp: () => tour(),
+      onReopen: (id) => {
+        const row = state.entries.find((e) => e.id === id);
+        if (!row) return null;
+        state.draft = toDraft(row);
+        saveDraft(state.draft);
+        return state.draft;
+      },
       canInstall: () => !isInstalled(),
       onInstall: async () => {
         if (installPrompt) {

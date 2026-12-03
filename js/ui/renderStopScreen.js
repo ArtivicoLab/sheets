@@ -27,13 +27,16 @@ const FIELD_KEYS = { location: 'location', load: 'load', tripMiles: 'tripMiles',
 const ORDER = Object.keys(FIELD_KEYS);
 
 // Today's activities. Every change is saved immediately through onChange.
-// A new row on the sheet starts for only two reasons:
-//   1. the date changed (first entry on a new day), or
-//   2. a different location was entered after activities were tapped at the current one.
-// The location is compared when typing is finished (Next box, another box, or an activity tap),
-// so retyping the same location never creates a row. Del or Clear first edits the current location in place.
-// No save or next-line step.
-export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp, getDayTaps, getLast, getTodayCount, getTodayPay, getRates, locations, onChange, onNewLocation, onDone, onDelete }) {
+// Stops, like lines on the paper sheet. Location and Load # stay until changed or cleared:
+// they carry to the next stop (marked carried) and are not saved until something new happens there.
+// A new stop (row) starts when:
+//   1. the date changes, or
+//   2. AR or AD is tapped and this stop already has an arrival (you moved), or
+//   3. a different location is typed over one you already entered on this stop.
+// Typing a location on a stop whose location is empty or carried just fills it in, so activities
+// tapped first get the location typed after. Undo on the arrival that started a stop goes back
+// to the previous stop. No save or next-line step, no questions.
+export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp, onReopen, getDayTaps, getLast, getTodayCount, getTodayPay, getRates, locations, onChange, onNewLocation, onDone, onDelete }) {
   const root = el('div', { className: 'stop' });
   let active = 'location';
   let fresh = true; // first key into a box replaces its value
@@ -42,6 +45,8 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
   let flip = false; // play the flip animation on this draw
   let intro = true; // cards slide in on the first draw only
   let animate = null; // { code, kind: 'tap' | 'undo' } for the card just touched
+  let nudge = null; // { key, strong } reminder on an empty box after an activity tap
+  let nudgeHeld = false; // keep the reminder through the banner's redraw
   let note = '';
   let timer;
   let pending = null; // a new location being typed while the current row already has activities
@@ -61,8 +66,20 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
     }, 2500);
   };
 
-  const newRow = (changes, why) => {
+  const ARRIVALS = ['AR', 'AD'];
+
+  // Start a new stop. Location and Load # carry over (marked carried) unless changes set them.
+  const newRow = (changes, why, startedBy) => {
+    const prev = draft;
     draft = onNewLocation();
+    Object.assign(draft, {
+      location: prev.location || '',
+      load: prev.load || '',
+      carried: { location: Boolean(prev.location), load: Boolean(prev.load) },
+      prevId: prev.id,
+      startedBy,
+    });
+    if ('location' in changes) draft.carried.location = false;
     flashNote(why);
     set(changes);
   };
@@ -71,7 +88,7 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
   const ensureToday = () => {
     if (editing || draft.date === todayString()) return;
     if (isDraftEmpty(draft)) draft.date = todayString();
-    else newRow({ location: draft.location }, 'New day, new row on the sheet');
+    else newRow({}, 'New day, new row on the sheet', 'day');
   };
 
   // Rule 2: apply a typed location. Different from the current one and activities exist: new row.
@@ -80,7 +97,18 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
     const value = pending.trim();
     pending = null;
     if (!value || value === draft.location) return;
-    newRow({ location: value }, 'New location, new row on the sheet');
+    newRow({ location: value }, 'New location, new stop', 'location');
+  };
+
+  // What the Go next key reminds about: the box you are on if it is empty, else the first empty box.
+  // Updates on every keystroke; null once every box has something in it.
+  const goNextReminder = () => {
+    const labels = { location: 'location', load: 'load #', tripMiles: 'miles', odometer: 'odometer' };
+    const value = (key) => (key === 'location' ? pending ?? draft.location : draft[FIELD_KEYS[key]]);
+    const missing = ORDER.filter((key) => !value(key));
+    if (!missing.length) return null;
+    if (missing.includes(active)) return { title: `Add ${labels[active]}`, sub: 'then Go next' };
+    return { title: `Need ${labels[missing[0]]}`, sub: 'tap Go next' };
   };
 
   // Called before the first keystroke into a box.
@@ -88,11 +116,13 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
     if (!fresh) return;
     fresh = false;
     ensureToday();
-    if (key === 'location' && !editing && draft.taps.length) {
+    const own = draft.location && !(draft.carried && draft.carried.location);
+    if (key === 'location' && !editing && draft.taps.length && own) {
       pending = '';
       return;
     }
     draft[FIELD_KEYS[key]] = '';
+    if (draft.carried) draft.carried = { ...draft.carried, [key]: false };
   };
 
   const editLocation = (fn) => {
@@ -116,22 +146,43 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
     commitLocation();
     ensureToday();
     animate = { code: c.code, kind: 'tap' };
-    buzz();
-    const open = c.timed ? draft.taps.findIndex((t) => t.code === c.code && !t.end) : -1;
-    if (open >= 0) {
-      const stopped = { ...draft.taps[open], end: nowTime(), endAt: Date.now() };
-      set({ taps: draft.taps.map((t, j) => (j === open ? stopped : t)) });
-      const mins = tapMinutes(stopped);
-      announce(c, `${c.label} stopped, ${formatDuration(mins)}`, `${formatTime(stopped.time)} to ${formatTime(stopped.end)} CT (${formatTime(toEastern(stopped.end))} ET)`);
-      return;
+    if (!editing && ARRIVALS.includes(c.code) && draft.taps.some((t) => ARRIVALS.includes(t.code))) {
+      newRow({}, draft.location ? `New stop, still ${draft.location}?` : 'New stop', 'arrival');
     }
-    const stamp = stampNow();
-    const time = stamp.time;
-    set({ taps: [...draft.taps, c.timed ? { code: c.code, ...stamp, end: '' } : { code: c.code, ...stamp }] });
-    if (c.timed) announce(c, `${c.label} started`, `${formatBothTimes(time)}, tap again to stop`);
-    else {
-      const n = getDayTaps(draft.date).filter((t) => t.code === c.code).length;
-      announce(c, `${c.label} at ${formatTime(time)} CT`, `${formatTime(toEastern(time))} ET, ${n > 1 ? `${ordinal(n)} today` : 'first today'}`);
+    // Reminder when boxes are empty: no location gets a shake, focus, and a pulsing Go next;
+    // otherwise a soft glow on the first empty box (load, load miles, odometer).
+    if (!editing && !(pending ?? draft.location)) {
+      nudge = { key: 'location', strong: true };
+      pending = null;
+      active = 'location';
+      fresh = true;
+    } else if (!editing) {
+      const empty = ORDER.find((k) => !draft[FIELD_KEYS[k]]);
+      nudge = empty ? { key: empty, strong: false } : null;
+    }
+    buzz();
+    // Keep the reminder through the save's redraw so the banner can mention it; clear it after.
+    nudgeHeld = true;
+    try {
+      const open = c.timed ? draft.taps.findIndex((t) => t.code === c.code && !t.end) : -1;
+      if (open >= 0) {
+        const stopped = { ...draft.taps[open], end: nowTime(), endAt: Date.now() };
+        set({ taps: draft.taps.map((t, j) => (j === open ? stopped : t)) });
+        const mins = tapMinutes(stopped);
+        announce(c, `${c.label} stopped, ${formatDuration(mins)}`, `${formatTime(stopped.time)} to ${formatTime(stopped.end)} CT (${formatTime(toEastern(stopped.end))} ET)`);
+        return;
+      }
+      const stamp = stampNow();
+      const time = stamp.time;
+      set({ taps: [...draft.taps, c.timed ? { code: c.code, ...stamp, end: '' } : { code: c.code, ...stamp }] });
+      if (c.timed) announce(c, `${c.label} started`, `${formatBothTimes(time)}, tap again to stop`);
+      else {
+        const n = getDayTaps(draft.date).filter((t) => t.code === c.code).length;
+        announce(c, `${c.label} at ${formatTime(time)} CT`, `${formatTime(toEastern(time))} ET, ${n > 1 ? `${ordinal(n)} today` : 'first today'}`);
+      }
+    } finally {
+      nudgeHeld = false;
+      nudge = null;
     }
   };
 
@@ -142,7 +193,8 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
       .filter((t) => t.code === c.code)
       .reduce((sum, t) => sum + tapPay(c.timed && !t.end ? { ...t, end: nowTime(), endAt: Date.now() } : t, rate, c.timed), 0);
     const money = earned > 0 ? `, ${formatMoney(Math.round(earned * 100) / 100)} today` : '';
-    showToast({ code: c.code, group: c.group, iconName: c.icon, title, detail: `${detail}${money}` });
+    const hint = nudge && nudge.strong ? '. Add the location' : '';
+    showToast({ code: c.code, group: c.group, iconName: c.icon, title, detail: `${detail}${money}${hint}` });
   };
   const undo = () => {
     const lastTap = draft.taps[draft.taps.length - 1];
@@ -156,6 +208,14 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
     }
     flashNote(`Removed ${lastTap.code} ${formatTime(lastTap.time)}`);
     set({ taps: draft.taps.slice(0, -1) });
+    if (!draft.taps.length && draft.startedBy === 'arrival' && draft.prevId) {
+      const back = onReopen(draft.prevId);
+      if (back) {
+        draft = back;
+        flashNote('Back to the previous stop');
+        draw();
+      }
+    }
     const c = getActivityCodes().find((x) => x.code === lastTap.code);
     buzz([8, 40, 8]);
     showToast({ code: c.code, group: c.group, iconName: c.icon, title: `Removed ${c.label}`, detail: `The one at ${formatTime(lastTap.time)}` });
@@ -177,6 +237,7 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
           return;
         }
         fresh = false;
+        if (draft.carried) draft.carried = { ...draft.carried, [active]: false };
         set({ [k]: '' });
       },
     };
@@ -210,7 +271,7 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
     if (full != null && last != null) odoSub = `${full} (${full - last} mi)`;
 
     const field = (key, label, value, sub) =>
-      el('button', { type: 'button', className: active === key ? 'field active' : 'field', onclick: () => focus(key) },
+      el('button', { type: 'button', className: ['field', active === key && 'active', nudge && nudge.key === key && (nudge.strong ? 'nudge-strong' : 'nudge-soft')].filter(Boolean).join(' '), onclick: () => focus(key) },
         [el('small', { textContent: label }), el('b', { textContent: value || ' ' }), sub ? el('small', { textContent: sub }) : null]);
 
     const k = FIELD_KEYS[active];
@@ -235,6 +296,8 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
       },
       onDone: () => focus(ORDER[(ORDER.indexOf(active) + 1) % ORDER.length]),
       doneLabel: 'Go next',
+      doneNudge: Boolean(nudge && nudge.strong),
+      doneAlt: goNextReminder(),
       doneHint: { location: 'Load #', load: 'Load miles', tripMiles: 'Odometer', odometer: 'Location #' }[active],
     });
 
@@ -312,6 +375,7 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
     root.replaceChildren(head, ...(clocks ? [clocks] : []), ...body, ...(bar ? [bar] : []));
     // Animations play once: the card intro on first open, a tap or undo only on the card touched.
     intro = false;
+    if (!nudgeHeld) nudge = null;
     animate = null;
   };
 

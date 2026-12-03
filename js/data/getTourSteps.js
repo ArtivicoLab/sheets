@@ -33,7 +33,7 @@ export function getTourSteps() {
     {
       target: '.keypad .extras',
       title: 'Location in two taps',
-      text: 'Tap S for a store, DC, CP for a pickup, or VNDR for a vendor, then the number. Places you went before show up here as buttons. A new location starts a new line on your sheet, just like on paper.',
+      text: 'Tap S for a store, DC, CP for a pickup, or VNDR for a vendor, then the number. Location and load # stay until you change or clear them. Forgot to enter it first? Type it after; it goes on the activities you already tapped. Tapping AR or AD again starts the next line on your sheet.',
     },
     {
       target: '.fields .field:nth-child(4)',
