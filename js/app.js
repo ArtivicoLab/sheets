@@ -38,6 +38,7 @@ import { isInstalled } from './lib/isInstalled.js';
 import { renderInstallHelp } from './ui/renderInstallHelp.js';
 import { startTour } from './ui/startTour.js';
 import { renderVersionBadge } from './ui/renderVersionBadge.js';
+import { renderSignature } from './ui/renderSignature.js';
 import { loadTourSeen } from './storage/loadTourSeen.js';
 import { saveTourSeen } from './storage/saveTourSeen.js';
 import { loadRates } from './storage/loadRates.js';
@@ -180,7 +181,7 @@ function init() {
   const render = () => {
     writeRoute(state.view, state.week);
     const shown = state.editing ? null : state.view;
-    nav.replaceChildren(...renderTabs(shown, (view) => go(view), shown !== lastTab));
+    nav.replaceChildren(renderSignature(), ...renderTabs(shown, (view) => go(view), shown !== lastTab));
     lastTab = shown;
     const renderThemes = () => renderThemesView({
       current: themeId,

@@ -2,6 +2,7 @@ import { el } from '../lib/el.js';
 import { todayString } from '../lib/todayString.js';
 import { downloadFile } from '../lib/downloadFile.js';
 import { renderEraseButton } from './renderEraseButton.js';
+import { renderCredit } from './renderCredit.js';
 
 export function renderMoreView({ entries, onImport, onErase }) {
   const status = el('p', { className: 'message', role: 'status' });
@@ -41,5 +42,6 @@ export function renderMoreView({ entries, onImport, onErase }) {
     el('h2', { textContent: 'Erase' }),
     el('p', { className: 'muted', textContent: 'Removes every activity, the line in progress, and your theme from this phone. This cannot be undone, so export a backup first if you want to keep anything.' }),
     renderEraseButton(onErase),
+    renderCredit(),
   ]);
 }
