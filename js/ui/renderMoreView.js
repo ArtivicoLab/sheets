@@ -21,7 +21,7 @@ export function renderMoreView({ entries, onImport, onErase, simple, onSimple })
     el('div', { className: 'appbar title' }, el('b', { textContent: 'More' })),
     el('h2', { textContent: 'Backup' }),
     el('p', { textContent: `${entries.length} ${entries.length === 1 ? 'row' : 'rows'} saved on this phone.` }),
-    el('p', { className: 'muted', textContent: 'Export a backup now and then. If the phone clears website data, import the file to get your rows back.' }),
+    el('p', { className: 'muted', textContent: 'Your activities stay where you logged them: another browser or phone starts empty, and on iPhone the home screen app and Safari are separate. Export a backup now and then; import it to bring your activities back or move them.' }),
     el('button', {
       type: 'button',
       className: 'primary',

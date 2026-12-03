@@ -11,7 +11,7 @@ export function renderInstallHelp() {
         step(1, 'In Safari, tap the Share button (the square with an arrow) at the bottom of the screen.'),
         step(2, 'Scroll down and tap Add to Home Screen, then Add.'),
       ]),
-      el('p', { className: 'muted', textContent: 'It then opens from your home screen like an app and works with no signal.' }),
+      el('p', { className: 'muted', textContent: 'It then opens from your home screen like an app and works with no signal. Always open it from the home screen: it keeps its own activities, separate from Safari.' }),
       el('button', { type: 'button', className: 'primary', textContent: 'Got it', onclick: close }),
     ]),
   ]);

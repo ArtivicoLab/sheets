@@ -57,7 +57,7 @@ export function getTourSteps() {
     },
     {
       title: 'Before your first run',
-      text: 'Add it to your home screen (the download button at the top) so it opens like an app and works with no signal. Export a backup from More now and then. The full guide is in More, under How to use the app.',
+      text: 'Add it to your home screen (the download button at the top) so it opens like an app and works with no signal, and always open it from there: activities stay in the app or browser where you logged them. Export a backup from More now and then. The full guide is in More, under How to use the app.',
     },
   ];
 }
