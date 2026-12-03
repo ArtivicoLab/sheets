@@ -1,12 +1,13 @@
-import { formatTime } from './formatTime.js';
 import { formatDuration } from './formatDuration.js';
-import { minutesBetween } from './minutesBetween.js';
+import { tapMinutes } from './tapMinutes.js';
+import { formatBothTimes } from './formatBothTimes.js';
 
-// "ST 2:30 PM", or for timed codes "BD 1:45 PM to 2:40 PM, 55 min" / "BD 1:45 PM, running".
+// Central (payroll) first, Eastern in parentheses:
+// "ST 2:30 PM CT (3:30 PM ET)", or for timers "BD 1:45 PM CT (2:45 PM ET) to 2:40 PM CT (3:40 PM ET), 55 min".
 export function formatTap(tap, timed) {
   if (!tap.time) return tap.code;
-  const start = `${tap.code} ${formatTime(tap.time)}`;
+  const start = `${tap.code} ${formatBothTimes(tap.time)}`;
   if (!timed) return start;
   if (!tap.end) return `${start}, running`;
-  return `${start} to ${formatTime(tap.end)}, ${formatDuration(minutesBetween(tap.time, tap.end))}`;
+  return `${start} to ${formatBothTimes(tap.end)}, ${formatDuration(tapMinutes(tap))}`;
 }

@@ -15,7 +15,10 @@ import { icon } from '../lib/icon.js';
 import { buzz } from '../lib/buzz.js';
 import { ordinal } from '../lib/ordinal.js';
 import { formatDuration } from '../lib/formatDuration.js';
-import { minutesBetween } from '../lib/minutesBetween.js';
+import { tapMinutes } from '../lib/tapMinutes.js';
+import { stampNow } from '../lib/stampNow.js';
+import { toEastern } from '../lib/toEastern.js';
+import { formatBothTimes } from '../lib/formatBothTimes.js';
 import { tapPay } from '../entries/tapPay.js';
 import { getActivityCodes } from '../data/getActivityCodes.js';
 import { showToast } from './showToast.js';
@@ -116,18 +119,19 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
     buzz();
     const open = c.timed ? draft.taps.findIndex((t) => t.code === c.code && !t.end) : -1;
     if (open >= 0) {
-      const stopped = { ...draft.taps[open], end: nowTime() };
+      const stopped = { ...draft.taps[open], end: nowTime(), endAt: Date.now() };
       set({ taps: draft.taps.map((t, j) => (j === open ? stopped : t)) });
-      const mins = minutesBetween(stopped.time, stopped.end);
-      announce(c, `${c.label} stopped, ${formatDuration(mins)}`, `${formatTime(stopped.time)} to ${formatTime(stopped.end)}`);
+      const mins = tapMinutes(stopped);
+      announce(c, `${c.label} stopped, ${formatDuration(mins)}`, `${formatTime(stopped.time)} to ${formatTime(stopped.end)} CT (${formatTime(toEastern(stopped.end))} ET)`);
       return;
     }
-    const time = nowTime();
-    set({ taps: [...draft.taps, c.timed ? { code: c.code, time, end: '' } : { code: c.code, time }] });
-    if (c.timed) announce(c, `${c.label} started`, `${formatTime(time)}, tap again to stop`);
+    const stamp = stampNow();
+    const time = stamp.time;
+    set({ taps: [...draft.taps, c.timed ? { code: c.code, ...stamp, end: '' } : { code: c.code, ...stamp }] });
+    if (c.timed) announce(c, `${c.label} started`, `${formatBothTimes(time)}, tap again to stop`);
     else {
       const n = getDayTaps(draft.date).filter((t) => t.code === c.code).length;
-      announce(c, `${c.label} at ${formatTime(time)}`, n > 1 ? `${ordinal(n)} today` : 'First today');
+      announce(c, `${c.label} at ${formatTime(time)} CT`, `${formatTime(toEastern(time))} ET, ${n > 1 ? `${ordinal(n)} today` : 'first today'}`);
     }
   };
 
@@ -136,7 +140,7 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
     const rate = getRates()[c.code];
     const earned = getDayTaps(draft.date)
       .filter((t) => t.code === c.code)
-      .reduce((sum, t) => sum + tapPay(c.timed && !t.end ? { ...t, end: nowTime() } : t, rate, c.timed), 0);
+      .reduce((sum, t) => sum + tapPay(c.timed && !t.end ? { ...t, end: nowTime(), endAt: Date.now() } : t, rate, c.timed), 0);
     const money = earned > 0 ? `, ${formatMoney(Math.round(earned * 100) / 100)} today` : '';
     showToast({ code: c.code, group: c.group, iconName: c.icon, title, detail: `${detail}${money}` });
   };
@@ -147,7 +151,7 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
     // Undoing a stopped timer reopens it; anything else is removed.
     if (lastTap.end) {
       flashNote(`${lastTap.code} running again`);
-      set({ taps: draft.taps.map((t, j) => (j === draft.taps.length - 1 ? { ...t, end: '' } : t)) });
+      set({ taps: draft.taps.map((t, j) => (j === draft.taps.length - 1 ? { ...t, end: '', endAt: undefined } : t)) });
       return;
     }
     flashNote(`Removed ${lastTap.code} ${formatTime(lastTap.time)}`);
@@ -157,7 +161,10 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
     showToast({ code: c.code, group: c.group, iconName: c.icon, title: `Removed ${c.label}`, detail: `The one at ${formatTime(lastTap.time)}` });
   };
   const removeTap = (i) => set({ taps: draft.taps.filter((_, j) => j !== i) });
-  const setTap = (i, changes) => set({ taps: draft.taps.map((t, j) => (j === i ? { ...t, ...changes } : t)) });
+  // A time typed by hand is Central; drop the stamped moment it replaces so durations use the typed times.
+  const setTap = (i, changes) => set({ taps: draft.taps.map((t, j) => (j === i ? {
+    ...t, ...changes, zone: 'CT', ...('time' in changes ? { at: undefined } : {}), ...('end' in changes ? { endAt: undefined } : {}),
+  } : t)) });
 
   const keypadExtras = () => {
     const k = FIELD_KEYS[active];
@@ -235,11 +242,11 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
     const detailsPanel = () => el('div', { className: 'details' }, [
       input('Date', { type: 'date', value: draft.date, onchange: (e) => e.target.value && set({ date: e.target.value }) }),
       input('Notes', { value: draft.notes, placeholder: 'Wait time, training, vendor #', oninput: (e) => { draft.notes = e.target.value; onChange(draft); } }),
-      el('p', { className: 'muted', textContent: draft.taps.length ? 'Each tap at this location. Fix a time or remove a mistake.' : 'No activities tapped here yet.' }),
+      el('p', { className: 'muted', textContent: draft.taps.length ? 'Each tap at this location, in Central time (payroll). Fix a time or remove a mistake.' : 'No activities tapped here yet.' }),
       ...draft.taps.map((t, i) => el('div', { className: 'end' in t ? 'tap-row timed' : 'tap-row' }, [
         el('b', { textContent: t.code }),
-        el('input', { type: 'time', value: t.time || '', 'aria-label': 'Start', onchange: (e) => setTap(i, { time: e.target.value }) }),
-        'end' in t ? el('input', { type: 'time', value: t.end || '', 'aria-label': 'End', onchange: (e) => setTap(i, { end: e.target.value }) }) : null,
+        el('input', { type: 'time', value: t.time || '', 'aria-label': 'Start, Central time', onchange: (e) => setTap(i, { time: e.target.value }) }),
+        'end' in t ? el('input', { type: 'time', value: t.end || '', 'aria-label': 'End, Central time', onchange: (e) => setTap(i, { end: e.target.value }) }) : null,
         el('button', { type: 'button', className: 'danger', textContent: 'Remove', onclick: () => removeTap(i) }),
       ])),
       el('div', { className: 'pair' }, [
@@ -272,7 +279,7 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
       el('div', { className: 'when' }, [
         payMode || note || editing
           ? el('small', { textContent: payMode ? `${formatLongDay(draft.date)}, est. pay` : note || 'Editing' })
-          : el('small', {}, [`${count} today, `, el('span', { className: 'clock', textContent: formatClock() })]),
+          : el('small', { textContent: `${count} today` }),
         el('b', { textContent: payMode ? formatMoney(getTodayPay().total) : editing ? formatDayLabel(draft.date) : formatLongDay(draft.date) }),
       ]),
       ...buttons,
@@ -301,7 +308,8 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
       : null;
 
     root.className = ['stop', showDetails && 'scroll', editing && 'with-bar', intro && 'intro'].filter(Boolean).join(' ');
-    root.replaceChildren(head, ...body, ...(bar ? [bar] : []));
+    const clocks = payMode || showDetails ? null : el('div', { className: 'clock-strip clock', textContent: formatClock() });
+    root.replaceChildren(head, ...(clocks ? [clocks] : []), ...body, ...(bar ? [bar] : []));
     // Animations play once: the card intro on first open, a tap or undo only on the card touched.
     intro = false;
     animate = null;

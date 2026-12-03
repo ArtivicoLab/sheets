@@ -3,7 +3,8 @@ import { completeOdometer } from '../lib/completeOdometer.js';
 export function draftToEntry(draft, lastOdometer) {
   const { odometerInput, times, confirmed, ...entry } = draft;
   const full = completeOdometer(odometerInput, lastOdometer);
-  const taps = draft.taps.map((t) => ('end' in t ? { code: t.code, time: t.time || '', end: t.end || '' } : { code: t.code, time: t.time || '' }));
+  // Keep every tap field: code, Central time/end, exact moments (at, endAt), phone zone, zone marker.
+  const taps = draft.taps.map((t) => ({ ...t, time: t.time || '', ...('end' in t ? { end: t.end || '' } : {}) }));
   return {
     ...entry,
     taps,

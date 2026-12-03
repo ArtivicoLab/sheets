@@ -1,7 +1,7 @@
 // Offline support: serve the app from the phone, refresh files in the background when online.
 // CACHE carries the app version: keep it equal to getVersion() in js/data/getVersion.js.
 // Changing it makes every phone drop the old files and load the new release.
-const CACHE = 'activity-1.0.2';
+const CACHE = 'activity-1.1.0';
 // Every file the app needs, saved on install so it opens with no signal on the very first try.
 // When you add or rename a file in js/, add it here too.
 const CORE = [
@@ -11,6 +11,7 @@ const CORE = [
   './js/page.js',
   './js/data/getActivityCodes.js',
   './js/data/getPayRates.js',
+  './js/data/getPayrollZone.js',
   './js/data/getThemes.js',
   './js/data/getTourSteps.js',
   './js/data/getVersion.js',
@@ -22,6 +23,7 @@ const CORE = [
   './js/entries/getTaps.js',
   './js/entries/isDraftEmpty.js',
   './js/entries/mergeEntries.js',
+  './js/entries/migrateToCentral.js',
   './js/entries/mileTotals.js',
   './js/entries/newDraft.js',
   './js/entries/previousOdometer.js',
@@ -36,6 +38,7 @@ const CORE = [
   './js/lib/completeOdometer.js',
   './js/lib/downloadFile.js',
   './js/lib/el.js',
+  './js/lib/formatBothTimes.js',
   './js/lib/formatClock.js',
   './js/lib/formatDayLabel.js',
   './js/lib/formatDuration.js',
@@ -53,12 +56,17 @@ const CORE = [
   './js/lib/nowTime.js',
   './js/lib/ordinal.js',
   './js/lib/parseDate.js',
+  './js/lib/phoneZone.js',
   './js/lib/printTitle.js',
   './js/lib/readRoute.js',
   './js/lib/registerServiceWorker.js',
+  './js/lib/stampNow.js',
+  './js/lib/tapMinutes.js',
+  './js/lib/toEastern.js',
   './js/lib/todayString.js',
   './js/lib/weekStart.js',
   './js/lib/writeRoute.js',
+  './js/lib/zonedParts.js',
   './js/storage/clearAll.js',
   './js/storage/loadDraft.js',
   './js/storage/loadEntries.js',

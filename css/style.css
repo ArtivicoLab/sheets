@@ -19,8 +19,8 @@
 
 /* ---------- Base ---------- */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%;min-height:100%;background-color:var(--bg);background-image:radial-gradient(70% 45% at 0% 0%,color-mix(in srgb,var(--focus,var(--accent)) 22%,transparent),transparent 70%),radial-gradient(60% 40% at 100% 18%,color-mix(in srgb,var(--code-LO,var(--layover-fg)) 18%,transparent),transparent 70%),radial-gradient(80% 50% at 50% 105%,color-mix(in srgb,var(--code-HK,var(--load-fg)) 16%,transparent),transparent 70%);background-attachment:fixed}
-body{margin:0 auto;max-width:640px;padding:var(--top) 14px calc(var(--bottom) + 8px);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--text);background:transparent}
+html{-webkit-text-size-adjust:100%;min-height:100%;background-color:var(--bg)}
+body{margin:0 auto;max-width:640px;padding:var(--top) 14px calc(var(--bottom) + 8px);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--text);background:transparent;min-height:100vh;min-height:100dvh}
 h2{font-size:1.2rem;margin:16px 0 8px}
 p{margin:6px 0}
 table{width:100%;border-collapse:collapse}
@@ -344,3 +344,23 @@ button,a,.code{-webkit-touch-callout:none}
 @keyframes truck-rock{0%,70%,100%{transform:translateX(0) rotate(0)}76%{transform:translateX(1.5px) rotate(-6deg)}84%{transform:translateX(-1px) rotate(3deg)}92%{transform:translateX(.5px) rotate(0)}}
 @media print{.version-badge{display:none !important}}
 @media (prefers-reduced-motion:reduce){.version-badge .icon{animation:none}}
+.sheet-note{font-size:11px !important;color:#555;margin:0 0 6px}
+@media print{.sheet-note{color:#000}}
+/* Both clocks on their own line under the top bar: Central (payroll) and Eastern */
+.clock-strip{flex:none;margin:-4px 0 0;text-align:center;font-size:.8rem !important;font-weight:800 !important;letter-spacing:.02em;color:var(--muted);font-variant-numeric:tabular-nums}
+/* Smallest screens (iPhone SE in Safari): give the activity cards their room back */
+@media (max-height:620px){
+  .keypad{min-height:168px}
+  .keypad .extras button{min-height:32px}
+  .keypad .keys{gap:4px}
+  .keypad .keys button{font-size:1.3rem}
+  .fields .field{min-height:44px;padding:3px 6px}
+  .fields .field small:last-child:not(:first-child){display:none}
+  .stop{gap:6px}
+  .clock-strip{font-size:.72rem !important;margin-top:-3px}
+}
+
+/* Page background: one layer pinned to the whole screen, edge to edge, top to bottom, on every theme and page.
+   (iPhone Safari ignores fixed backgrounds, so this uses a fixed layer instead.) */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:var(--bg);background-image:radial-gradient(70% 45% at 0% 0%,color-mix(in srgb,var(--focus,var(--accent)) 22%,transparent),transparent 70%),radial-gradient(60% 40% at 100% 18%,color-mix(in srgb,var(--code-LO,var(--layover-fg)) 18%,transparent),transparent 70%),radial-gradient(80% 50% at 50% 105%,color-mix(in srgb,var(--code-HK,var(--load-fg)) 16%,transparent),transparent 70%)}
+@media print{body::before{display:none}}

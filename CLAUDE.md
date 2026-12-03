@@ -56,6 +56,13 @@ The driver uses this on an iPhone between stops, often while running late. Every
 
 Entry shape: `id, date, location, taps[{code, time}], codes[] (unique, derived), load, tripMiles, notes, odometer, miles, timeStart, timeEnd`. Timed codes (BD Breakdown, WT Wait time, TR Training) have `end` too: first tap starts, second tap stops, duration is totaled per week. Every tap is its own record, so a code can appear several times in a day (two or three stops). Read taps with `getTaps()`, which converts older rows that only have `codes[]` and `times{}`. `tripMiles` is the dispatched load mileage (miles to go); `miles` is driven, from the odometer. Old rows may lack `times`, `load`, and `tripMiles`; always read them with a fallback.
 
+## Time zones
+
+- Payroll runs on Central time (`js/data/getPayrollZone.js`, America/Chicago). Drivers are based in Georgia (Eastern) and also drive into Central states.
+- All stamped times, days, and weeks are Central: `nowTime()`, `todayString()` read the payroll clock, never the phone's local clock. No location access is used.
+- Every time is shown in both zones where there is room: Central first, Eastern in parentheses (`formatBothTimes`; Eastern is always Central + 1 hour). Cards show Central only (narrow).
+- Taps store `time` (Central HH:MM), `at` (exact ms), `tz` (phone zone), `zone: 'CT'`; timers also `end`/`endAt`. Durations use the exact moments when present (`tapMinutes`). Older taps without `zone` were Eastern and are shifted once by `migrateToCentral`.
+
 ## Rules
 
 - Static only: HTML, CSS, and vanilla JS (ES modules). No frameworks, no bundler, no build step.

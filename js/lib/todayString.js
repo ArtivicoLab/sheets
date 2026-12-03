@@ -1,5 +1,7 @@
+import { zonedParts } from './zonedParts.js';
+import { getPayrollZone } from '../data/getPayrollZone.js';
+
+// Today's date "YYYY-MM-DD" on the payroll clock (Central). Days and weeks start at midnight Central.
 export function todayString() {
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return zonedParts(Date.now(), getPayrollZone()).date;
 }

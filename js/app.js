@@ -21,6 +21,7 @@ import { recentLocations } from './entries/recentLocations.js';
 import { previousOdometer } from './entries/previousOdometer.js';
 import { newDraft } from './entries/newDraft.js';
 import { toDraft } from './entries/toDraft.js';
+import { migrateToCentral } from './entries/migrateToCentral.js';
 import { getTaps } from './entries/getTaps.js';
 import { renderTabs } from './ui/renderTabs.js';
 import { renderStopScreen } from './ui/renderStopScreen.js';
@@ -49,9 +50,9 @@ function init() {
   const themes = getThemes();
   let themeId = loadTheme();
   applyTheme(themes.find((t) => t.id === themeId) || themes[0]);
-  let entries = loadEntries();
+  let entries = loadEntries().map(migrateToCentral);
   let draft = loadDraft();
-  if (draft) draft = toDraft(draft);
+  if (draft) draft = toDraft(migrateToCentral(draft));
   // The current line is always already in entries; a line from an earlier day is finished.
   if (draft && !isDraftEmpty(draft)) entries = upsertEntry(entries, draftToEntry(draft, previousOdometer(entries, draft.id)));
   if (!draft || draft.date !== todayString()) draft = newDraft(todayString());

@@ -3,7 +3,7 @@ import { icon } from '../lib/icon.js';
 import { formatTime } from '../lib/formatTime.js';
 import { formatMoney } from '../lib/formatMoney.js';
 import { formatDuration } from '../lib/formatDuration.js';
-import { minutesBetween } from '../lib/minutesBetween.js';
+import { tapMinutes } from '../lib/tapMinutes.js';
 import { getActivityCodes } from '../data/getActivityCodes.js';
 import { tapPay } from '../entries/tapPay.js';
 import { nowTime } from '../lib/nowTime.js';
@@ -15,7 +15,7 @@ import { nowTime } from '../lib/nowTime.js';
 const priceTag = (c, rate, dayTaps) => {
   const earned = dayTaps
     .filter((t) => t.code === c.code)
-    .reduce((sum, t) => sum + tapPay(c.timed && !t.end ? { ...t, end: nowTime() } : t, rate, c.timed), 0);
+    .reduce((sum, t) => sum + tapPay(c.timed && !t.end ? { ...t, end: nowTime(), endAt: Date.now() } : t, rate, c.timed), 0);
   if (earned > 0) return el('span', { className: 'price earned', textContent: formatMoney(Math.round(earned * 100) / 100) });
   return el('span', { className: 'price', textContent: `${formatMoney(rate)}${c.timed ? '/h' : ''}` });
 };
@@ -32,9 +32,9 @@ export function renderCodePicker({ taps, onTap, pay, flip, rates = {}, dayTaps =
       const rate = pay.rates[c.code];
       sub = rate ? `${formatMoney(rate)}${c.timed ? '/hr' : ''}` : 'Rate needed';
       pressed = pay.selected === c.code;
-    } else if (running) sub = `Since ${formatTime(latest.time)}`;
-    else if (latest && c.timed) sub = formatDuration(minutesBetween(latest.time, latest.end));
-    else if (latest) sub = `${mine.length > 1 ? `${mine.length}x ` : ''}${formatTime(latest.time)}`;
+    } else if (running) sub = `Since ${formatTime(latest.time)} CT`;
+    else if (latest && c.timed) sub = formatDuration(tapMinutes(latest));
+    else if (latest) sub = `${mine.length > 1 ? `${mine.length}x ` : ''}${formatTime(latest.time)} CT`;
     const touched = animate && animate.code === c.code ? `just-${animate.kind}` : '';
     const cls = ['code', `g-${c.group}`, `c-${c.code}`, c.timed && 'timed', running && 'running', pay && 'back', touched].filter(Boolean).join(' ');
     return el('button', { type: 'button', className: cls, style: `--i:${index}`, 'aria-pressed': String(pressed), onclick: () => onTap(c) }, [

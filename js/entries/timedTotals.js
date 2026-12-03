@@ -1,5 +1,5 @@
 import { getActivityCodes } from '../data/getActivityCodes.js';
-import { minutesBetween } from '../lib/minutesBetween.js';
+import { tapMinutes } from '../lib/tapMinutes.js';
 import { getTaps } from './getTaps.js';
 
 // Total minutes per timed code (Breakdown, Wait time) across the given rows.
@@ -9,6 +9,6 @@ export function timedTotals(entries) {
     label: c.label,
     minutes: entries.reduce((sum, e) => sum + getTaps(e)
       .filter((t) => t.code === c.code)
-      .reduce((s, t) => s + (minutesBetween(t.time, t.end) || 0), 0), 0),
+      .reduce((s, t) => s + (tapMinutes(t) || 0), 0), 0),
   }));
 }

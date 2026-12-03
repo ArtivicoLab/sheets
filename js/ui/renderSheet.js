@@ -27,6 +27,7 @@ export function renderSheet(entries, start, actions) {
 
   return el('div', { className: 'sheet-wrap' }, [
     el('h2', { textContent: `Activity sheet: ${formatShortDate(first)} to ${formatShortDate(last)}` }),
+    el('p', { className: 'sheet-note', textContent: 'Times are Central (payroll), with Eastern in parentheses.' }),
     el('table', { className: 'sheet' }, [
       el('colgroup', {}, [11, 14, 32, 20, 23].map((w) => el('col', { style: `width:${w}%` }))),
       el('thead', {}, el('tr', {}, heads.map((h) => el('th', { textContent: h })))),

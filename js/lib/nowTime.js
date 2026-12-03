@@ -1,4 +1,7 @@
+import { zonedParts } from './zonedParts.js';
+import { getPayrollZone } from '../data/getPayrollZone.js';
+
+// Current time "HH:MM" on the payroll clock (Central), wherever the phone is.
 export function nowTime() {
-  const d = new Date();
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return zonedParts(Date.now(), getPayrollZone()).time;
 }
