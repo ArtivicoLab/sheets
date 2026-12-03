@@ -36,7 +36,8 @@ const ORDER = Object.keys(FIELD_KEYS);
 // Typing a location on a stop whose location is empty or carried just fills it in, so activities
 // tapped first get the location typed after. Undo on the arrival that started a stop goes back
 // to the previous stop. No save or next-line step, no questions.
-export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp, onReopen, getDayTaps, getLast, getTodayCount, getTodayPay, getRates, locations, onChange, onNewLocation, onDone, onDelete }) {
+// simple: the driver tracks activities only, so no boxes, no number pad, and no reminders.
+export function renderStopScreen({ draft, editing, simple = false, canInstall, onInstall, onHelp, onReopen, getDayTaps, getLast, getTodayCount, getTodayPay, getRates, locations, onChange, onNewLocation, onDone, onDelete }) {
   const root = el('div', { className: 'stop' });
   let active = 'location';
   let fresh = true; // first key into a box replaces its value
@@ -151,7 +152,9 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
     }
     // Reminder when boxes are empty: no location gets a shake, focus, and a pulsing Go next;
     // otherwise a soft glow on the first empty box (load, load miles, odometer).
-    if (!editing && !(pending ?? draft.location)) {
+    if (simple) {
+      nudge = null;
+    } else if (!editing && !(pending ?? draft.location)) {
       nudge = { key: 'location', strong: true };
       pending = null;
       active = 'location';
@@ -352,6 +355,7 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
     if (payMode) {
       body = renderPayPanel({ rates: getRates(), pay: getTodayPay(), flip });
     } else if (showDetails) body = [detailsPanel()];
+    else if (simple) body = [renderCodePicker({ taps: draft.taps, onTap: tapCode, flip, rates: getRates(), dayTaps: getDayTaps(draft.date), animate })];
     else body = [
           renderCodePicker({ taps: draft.taps, onTap: tapCode, flip, rates: getRates(), dayTaps: getDayTaps(draft.date), animate }),
           el('div', { className: 'fields' }, [
@@ -370,7 +374,7 @@ export function renderStopScreen({ draft, editing, canInstall, onInstall, onHelp
         ])
       : null;
 
-    root.className = ['stop', showDetails && 'scroll', editing && 'with-bar', intro && 'intro'].filter(Boolean).join(' ');
+    root.className = ['stop', showDetails && 'scroll', editing && 'with-bar', intro && 'intro', simple && !payMode && !showDetails && 'simple'].filter(Boolean).join(' ');
     const clocks = payMode || showDetails ? null : el('div', { className: 'clock-strip clock', textContent: formatClock() });
     root.replaceChildren(head, ...(clocks ? [clocks] : []), ...body, ...(bar ? [bar] : []));
     // Animations play once: the card intro on first open, a tap or undo only on the card touched.

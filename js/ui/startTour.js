@@ -4,7 +4,8 @@ import { getTourSteps } from '../data/getTourSteps.js';
 // Spotlight walkthrough: dims the screen, highlights one part at a time, and explains it.
 // onClose(dontShowAgain) runs when the driver skips or finishes.
 export function startTour({ dontShowAgain = false, onClose }) {
-  const steps = getTourSteps();
+  // Skip steps whose part of the screen is hidden right now (Activities only hides the boxes).
+  const steps = getTourSteps().filter((s) => !s.target || document.querySelector(s.target));
   let index = 0;
   const hole = el('div', { className: 'tour-hole' });
   const card = el('div', { className: 'tour-card', role: 'dialog', 'aria-modal': 'true' });

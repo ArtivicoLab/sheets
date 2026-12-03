@@ -41,6 +41,8 @@ import { renderVersionBadge } from './ui/renderVersionBadge.js';
 import { renderSignature } from './ui/renderSignature.js';
 import { loadTourSeen } from './storage/loadTourSeen.js';
 import { saveTourSeen } from './storage/saveTourSeen.js';
+import { loadSimpleMode } from './storage/loadSimpleMode.js';
+import { saveSimpleMode } from './storage/saveSimpleMode.js';
 import { loadRates } from './storage/loadRates.js';
 import { estimatePay } from './entries/estimatePay.js';
 
@@ -94,6 +96,7 @@ function init() {
       editing: Boolean(editing),
       getLast: (id) => previousOdometer(state.entries, id),
       // Install: Android/Chrome gets the real prompt; iPhone gets the two-step help card.
+      simple: loadSimpleMode(),
       onHelp: () => tour(),
       onReopen: (id) => {
         const row = state.entries.find((e) => e.id === id);
@@ -138,20 +141,41 @@ function init() {
     });
   };
 
+  // Change one sheet line (from the Week tab) and save it like any other edit.
+  const editRow = (id, apply) => {
+    const row = state.entries.find((e) => e.id === id);
+    if (!row) return;
+    const base = id === state.draft.id ? state.draft : toDraft(row);
+    const d = { ...base, taps: base.taps.map((t) => ({ ...t })) };
+    apply(d);
+    writeLine(d);
+    setTimeout(() => {
+      const key = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.edit : null;
+      const y = window.scrollY;
+      render();
+      window.scrollTo(0, y);
+      const again = key && document.querySelector(`[data-edit="${CSS.escape(key)}"]`);
+      if (again) again.focus({ preventScroll: true });
+    }, 0);
+  };
+
   const renderWeek = () => renderWeekView({
     rates: state.rates,
     week: entriesInWeek(state.entries, state.week),
     start: state.week,
     onWeek: (start) => go('week', { week: start }),
-    onEdit: (entry) => go('log', { editing: toDraft(entry) }),
-    // Delete one activity straight from the sheet; a row left with nothing in it is removed.
-    onRemoveTap: (id, index) => {
-      const row = state.entries.find((e) => e.id === id);
-      if (!row) return;
-      const d = id === state.draft.id ? state.draft : toDraft(row);
-      writeLine({ ...d, taps: d.taps.filter((_, i) => i !== index) });
-      render();
-    },
+    // Edit straight on the sheet. Each change goes through the same save as the Log screen,
+    // so miles driven recalculate and an emptied line is removed.
+    onEditRow: (id, values) => editRow(id, (d) => {
+      Object.assign(d, values);
+      d.carried = { ...(d.carried || {}), ...Object.fromEntries(Object.keys(values).map((k) => [k, false])) };
+    }),
+    onEditTap: (id, index, values) => editRow(id, (d) => {
+      d.taps = d.taps.map((t, i) => (i === index ? {
+        ...t, ...values, zone: 'CT', ...('time' in values ? { at: undefined } : {}), ...('end' in values ? { endAt: undefined } : {}),
+      } : t));
+    }),
+    onRemoveTap: (id, index) => editRow(id, (d) => { d.taps = d.taps.filter((_, i) => i !== index); }),
     // The page title becomes the PDF file name, so name it after the week while printing.
     onPrint: () => {
       const before = document.title;
@@ -162,6 +186,11 @@ function init() {
   });
 
   const renderMore = () => renderMoreView({
+    simple: loadSimpleMode(),
+    onSimple: (on) => {
+      saveSimpleMode(on);
+      render();
+    },
     entries: state.entries,
     onImport: (incoming) => {
       const before = state.entries.length;

@@ -28,7 +28,7 @@ export function getTourSteps() {
     {
       target: '.fields',
       title: 'Location, load, miles, odometer',
-      text: 'Fill these in with the number pad. The box with the colored outline is the one you are typing in; tap any box to jump to it. Go next moves you to the next box.',
+      text: 'Fill these in with the number pad. The box with the colored outline is the one you are typing in; tap any box to jump to it. Go next moves you to the next box, and turns amber to remind you when a box is still empty.',
     },
     {
       target: '.keypad .extras',
@@ -48,11 +48,16 @@ export function getTourSteps() {
     {
       target: '.tabs',
       title: 'Check it every week',
-      text: 'The Week tab is your sheet, filled in as you go, Saturday to Friday. Check each line against the company system, and print it or save it as a PDF for your records. More has your backup and install steps.',
+      text: 'The Week tab is your sheet, filled in as you go, Saturday to Friday. Check each line against the company system, and print it or save it as a PDF for your records. Type straight into the sheet to fix anything. More has your backup and install steps.',
+    },
+    {
+      target: '.tabs button:last-child',
+      title: 'Only care about activities?',
+      text: 'In More, under What to track, pick Activities only. The boxes, number pad, and reminders go away and the cards fill the screen. Pick Activities + details to bring them back. Switch any time; nothing is lost.',
     },
     {
       title: 'Before your first run',
-      text: 'Add it to your home screen (the download button at the top) so it opens like an app and works with no signal. Export a backup from More now and then, so you never lose your records if you change phones.',
+      text: 'Add it to your home screen (the download button at the top) so it opens like an app and works with no signal. Export a backup from More now and then. The full guide is in More, under How to use the app.',
     },
   ];
 }

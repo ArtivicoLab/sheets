@@ -4,7 +4,7 @@ import { downloadFile } from '../lib/downloadFile.js';
 import { renderEraseButton } from './renderEraseButton.js';
 import { renderCredit } from './renderCredit.js';
 
-export function renderMoreView({ entries, onImport, onErase }) {
+export function renderMoreView({ entries, onImport, onErase, simple, onSimple }) {
   const status = el('p', { className: 'message', role: 'status' });
   const file = el('input', { type: 'file', accept: '.json,application/json' });
   file.onchange = async () => {
@@ -34,9 +34,21 @@ export function renderMoreView({ entries, onImport, onErase }) {
     status,
     el('h2', { textContent: 'Print' }),
     el('p', { className: 'muted', textContent: 'Open the Week tab, pick the week, and tap Print or save as PDF.' }),
+    el('h2', { textContent: 'What to track' }),
+    el('div', { className: 'choice', role: 'radiogroup', 'aria-label': 'What to track' }, [
+      el('button', { type: 'button', role: 'radio', 'aria-checked': String(simple), className: 'choice-btn', onclick: () => onSimple(true) }, [
+        el('b', { textContent: 'Activities only' }),
+        el('small', { textContent: 'Just tap activities. No location, load, miles, or odometer, and no reminders.' }),
+      ]),
+      el('button', { type: 'button', role: 'radio', 'aria-checked': String(!simple), className: 'choice-btn', onclick: () => onSimple(false) }, [
+        el('b', { textContent: 'Activities + details' }),
+        el('small', { textContent: 'Also location, load #, load miles, and odometer, with reminders for empty boxes.' }),
+      ]),
+    ]),
     el('h2', { textContent: 'Install on your phone' }),
     el('p', { className: 'muted', textContent: 'iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: tap the browser menu, then Install app. Once installed it opens like an app and works with no signal.' }),
     el('h2', { textContent: 'About' }),
+    el('a', { className: 'link-btn', href: 'help.html', textContent: 'How to use the app' }),
     el('a', { className: 'link-btn', href: 'about.html', textContent: 'What this app is' }),
     el('a', { className: 'link-btn', href: 'privacy.html', textContent: 'Privacy' }),
     el('h2', { textContent: 'Erase' }),

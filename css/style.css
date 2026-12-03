@@ -405,3 +405,39 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   .keypad .keys button.primary.alt,.keypad .keys button.primary.alt .face{animation:none !important}
   .keypad .keys button.primary.alt .face-next{display:none}
 }
+/* How to use page: section links and examples */
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.toc a{padding:6px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--text);font-size:.85rem;font-weight:700;text-decoration:none}
+body.page h2{scroll-margin-top:calc(24px + env(safe-area-inset-top))}
+.example{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--focus,var(--accent));border-radius:12px;padding:10px 12px;font-size:.92rem}
+/* What to track: two big choice buttons on the More tab */
+.choice{display:grid;gap:8px}
+.choice-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border:2px solid var(--line)}
+.choice-btn b{font-size:1rem}
+.choice-btn small{font-size:.82rem;color:var(--muted);font-weight:500;line-height:1.35}
+.choice-btn[aria-checked="true"]{border-color:var(--focus,var(--accent));background:var(--active-bg)}
+.choice-btn[aria-checked="true"] b::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--focus,var(--accent));vertical-align:1px}
+/* Activities only: the cards take the whole Log screen, bigger and easier to hit */
+.stop.simple .codes{flex:1 1 0;gap:14px 12px}
+.stop.simple .code b{font-size:1.8rem}
+.stop.simple .code small{font-size:.85rem}
+.stop.simple .code .icon svg{width:22px;height:22px}
+
+
+/* Week sheet: type straight into the cells (screen only; print shows plain text) */
+.print-only{display:none}
+.cell-input{display:block;width:100%;min-height:0;margin:0 0 2px;padding:3px 4px;border:1px dashed #c9ced6;border-radius:5px;background:#fff;color:#111;font:inherit;font-size:12px;line-height:1.3}
+.cell-input::placeholder{color:#a3abb8;font-style:italic}
+.cell-input:focus{outline:0;border:1px solid var(--focus,var(--accent));background:#eef3ff}
+.tag-edit{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;flex:1;min-width:0}
+.tag-edit b{font-size:11px}
+.tag-edit small{font-size:10px;color:#666}
+.cell-time{width:auto;min-width:0;max-width:96px;display:inline-block;padding:1px 2px;font-size:11px}
+.cell-note{display:block;font-size:10px;color:#666}
+@media print{.print-only{display:inline}.no-print{display:none !important}}
+/* On screen the sheet scrolls sideways so every box is wide enough to read and type in; print stays page width */
+@media screen{
+  .paper{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .paper .sheet{min-width:620px}
+  .paper .sheet-wrap > h2,.paper .sheet-note{position:sticky;left:0}
+}

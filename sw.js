@@ -1,11 +1,11 @@
 // Offline support: serve the app from the phone, refresh files in the background when online.
 // CACHE carries the app version: keep it equal to getVersion() in js/data/getVersion.js.
 // Changing it makes every phone drop the old files and load the new release.
-const CACHE = 'activity-1.2.0';
+const CACHE = 'activity-1.3.0';
 // Every file the app needs, saved on install so it opens with no signal on the very first try.
 // When you add or rename a file in js/, add it here too.
 const CORE = [
-  './', './index.html', './css/style.css', './manifest.webmanifest', './about.html', './privacy.html',
+  './', './index.html', './css/style.css', './manifest.webmanifest', './about.html', './privacy.html', './help.html',
   './icons/icon.svg', './icons/icon-192.png', './icons/apple-touch-icon.png',
   './js/app.js',
   './js/page.js',
@@ -71,11 +71,13 @@ const CORE = [
   './js/storage/loadDraft.js',
   './js/storage/loadEntries.js',
   './js/storage/loadRates.js',
+  './js/storage/loadSimpleMode.js',
   './js/storage/loadTheme.js',
   './js/storage/loadTourSeen.js',
   './js/storage/requestPersist.js',
   './js/storage/saveDraft.js',
   './js/storage/saveEntries.js',
+  './js/storage/saveSimpleMode.js',
   './js/storage/saveTheme.js',
   './js/storage/saveTourSeen.js',
   './js/ui/renderCodePicker.js',

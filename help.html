@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How to use Activity Sheet</title>
+<link rel="icon" href="icons/icon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page">
+<a class="back-btn" href="./#log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to the app</a>
+<h1>How to use Activity Sheet</h1>
+<p>Keep track of your activities. Everything saves the moment you tap; there is no save button.</p>
+
+<nav class="toc" aria-label="On this page">
+  <a href="#track">What to track</a>
+  <a href="#log">Log an activity</a>
+  <a href="#timers">Timers</a>
+  <a href="#boxes">Location, load, miles</a>
+  <a href="#stops">Stops and lines</a>
+  <a href="#odometer">Odometer</a>
+  <a href="#reminders">Reminders</a>
+  <a href="#mistakes">Fix a mistake</a>
+  <a href="#times">Times (CT and ET)</a>
+  <a href="#pay">Pay</a>
+  <a href="#week">Week and PDF</a>
+  <a href="#phone">Install, backup, themes</a>
+</nav>
+
+<h2 id="track">What to track</h2>
+<ul>
+  <li>Only care about the activities? Go to <b>More</b>, then <b>What to track</b>, and pick <b>Activities only</b>. The boxes and number pad go away, the cards get the whole screen, and there are no reminders.</li>
+  <li>Want location, load #, load miles, and odometer too? Pick <b>Activities + details</b>.</li>
+  <li>You can switch any time. Nothing you logged is lost.</li>
+</ul>
+
+<h2 id="log">Log an activity</h2>
+<ul>
+  <li>Tap the card when it happens. The time is stamped for you.</li>
+  <li>The codes are the same as the paper sheet: <b>AR</b> Arrive, <b>AD</b> Arrive Drop, <b>HK</b> Hook, <b>LL</b> Live Load, <b>LO</b> Layover, <b>LU</b> Live Unload, <b>SD</b> Stop Drop, <b>ST</b> Stop, <b>BD</b> Breakdown, <b>WT</b> Wait time, <b>TR</b> Training.</li>
+  <li>Two or three stops in a day: tap the card each time. Every tap counts, and the card shows how many (for example "2x").</li>
+  <li>A banner slides down at the top to confirm what you logged, how many today, and what it paid.</li>
+</ul>
+
+<h2 id="timers">Timers: Breakdown, Wait time, Training</h2>
+<ul>
+  <li>These are paid by the hour, so they work as timers.</li>
+  <li>Tap once when it starts. The card pulses and says "Since 1:45 PM CT".</li>
+  <li>Tap again when it ends. The card shows how long it ran.</li>
+  <li>All your time for the day adds up on its own, even if it was split into several waits.</li>
+</ul>
+
+<h2 id="boxes">Location, load, miles</h2>
+<ul>
+  <li>The four boxes are Location #, Load #, Load miles (miles to go on the load), and Odometer.</li>
+  <li>The box with the colored outline is the one the number pad types into. Tap any box to jump to it.</li>
+  <li>Typing in a box replaces what was there; you do not need to clear it first.</li>
+  <li>For the location, tap <b>S</b> (store), <b>DC</b>, <b>CP</b> (pickup), or <b>VNDR</b> (vendor), then the number. Places you went before show up as buttons.</li>
+  <li><b>Go next</b> moves to the next box. The name under it tells you which one.</li>
+  <li>Location and Load # <b>stay until you change or clear them</b>. They carry to your next stop.</li>
+</ul>
+
+<h2 id="stops">Stops and lines</h2>
+<p>Each stop is one line on your sheet, like the paper sheet.</p>
+<ul>
+  <li><b>A new line starts when you tap AR or AD again.</b> Each stop has one arrival, so a second one means you moved. The new line keeps your location and load #; if you moved, just type the new location.</li>
+  <li><b>Forgot to enter the location first?</b> Tap your activities, then type it. It goes on the activities you already tapped. Same for the load #, miles, and odometer.</li>
+  <li><b>Changed a location you already entered?</b> That starts a new line, and the earlier activities stay where they were.</li>
+  <li>A new day always starts a new line.</li>
+</ul>
+<p class="example">Example: tap AR and HK, then type S 3461 and load 119. Your line reads "S 3461, load 119: AR HK". At the next store, tap AR, type S 5235, tap LU. A second line reads "S 5235, load 119: AR LU".</p>
+
+<h2 id="odometer">Odometer</h2>
+<ul>
+  <li>The first time, type the whole reading.</li>
+  <li>After that, type only the last 3 or 4 digits. The app fills in the rest and works out the miles you drove.</li>
+  <li>Load miles and the odometer do not carry to the next stop, so your miles are never counted twice.</li>
+</ul>
+
+<h2 id="reminders">Reminders</h2>
+<ul>
+  <li>Tap an activity with no location and the Location box shakes, the banner says "Add the location", and you are put in the Location box.</li>
+  <li>While a box is empty, the Go next key takes turns with an amber reminder like "Add location" or "Need load #". Once every box is filled, it goes quiet.</li>
+</ul>
+
+<h2 id="mistakes">Fix a mistake</h2>
+<ul>
+  <li><b>Undo</b> (top of the screen) takes back your last tap. If that tap started a new line, you go back to the line before.</li>
+  <li><b>Edit</b> lets you fix a time, the date, or notes, or remove one activity.</li>
+  <li>On the <b>Week</b> tab, type straight into the sheet: the location, load #, notes, load miles, odometer, or an activity's time. It saves when you move to the next box. Tap the <b>x</b> next to an activity to delete it.</li>
+  <li>To fix a typo in a location without starting a new line, press <b>Del</b> first, then type.</li>
+</ul>
+
+<h2 id="times">Times: Central and Eastern</h2>
+<ul>
+  <li>Payroll runs on Central time, so every time is stamped in <b>Central (CT)</b>, wherever you are.</li>
+  <li>Eastern (ET) is shown next to it: "AR 12:45 PM CT (1:45 PM ET)".</li>
+  <li>Days and weeks start at midnight Central, the same as payroll.</li>
+  <li>Driving between Georgia and Alabama changes nothing; timers count the real minutes.</li>
+  <li>The app never uses your location.</li>
+</ul>
+
+<h2 id="pay">Pay</h2>
+<ul>
+  <li>Each card shows what it pays, from the company rates on the pay stub. After you tap it, the tag turns green with what it earned today.</li>
+  <li><b>Pay</b> (top of the screen) flips the cards to show every rate and today's estimated pay.</li>
+  <li>The estimate counts activities only, not miles. Your pay stub is what counts.</li>
+  <li>Pay never shows on your sheet or the PDF, so you can check the sheet line by line against the company system.</li>
+</ul>
+
+<h2 id="week">Week and PDF</h2>
+<ul>
+  <li>The <b>Week</b> tab is your sheet for the week, Saturday to Friday, filled in as you go.</li>
+  <li>Use the arrows to see other weeks.</li>
+  <li>Check each line against the company system.</li>
+  <li>Tap <b>Print or save as PDF</b>. The file is named after the week, for example "Activity Sheet, Week 11-28-2026 to 12-04-2026".</li>
+</ul>
+
+<h2 id="phone">Install, backup, themes</h2>
+<ul>
+  <li><b>Install:</b> tap the download button at the top. On iPhone: Share, then Add to Home Screen. It then opens like an app and works with no signal.</li>
+  <li><b>Backup:</b> More, then Export backup, now and then. If you change phones, use Import backup file to bring your activities back.</li>
+  <li><b>Themes:</b> pick the colors you like in the Themes tab.</li>
+  <li><b>Tour:</b> tap the <b>?</b> button at the top to see the quick tour again.</li>
+  <li><b>Your data</b> stays on your phone. Nobody else can see it. See the <a href="privacy.html">privacy page</a>.</li>
+</ul>
+
+<a class="link-btn" href="about.html">What this app is</a>
+<p class="credit">Made by Gradi Kayamba<br><a href="https://artivicolab.com" target="_blank" rel="noopener">artivicolab.com</a></p>
+<script type="module" src="js/page.js"></script>
+</body>
+</html>
