@@ -91,6 +91,7 @@ Entry shape: `id, date, location, taps[{code, time}], codes[] (unique, derived),
 
 - `sw.js` saves every app file on install so the app opens with no signal. When you add or rename a file, add it to `CORE` in `sw.js` and bump `CACHE`.
 - `manifest.webmanifest` and `icons/` make it installable (Add to Home Screen).
+- Updates: `sw.js` fetches with `cache: 'reload'` / `'no-cache'` so GitHub Pages' 10-minute browser cache never puts old files into a new version. `registerServiceWorker` checks for updates on open and when the app comes back to the screen, and reloads the page once when a new version takes over, so the new version shows on the first open.
 
 ## Run
 

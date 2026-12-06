@@ -1,7 +1,7 @@
 // Offline support: serve the app from the phone, refresh files in the background when online.
 // CACHE carries the app version: keep it equal to getVersion() in js/data/getVersion.js.
 // Changing it makes every phone drop the old files and load the new release.
-const CACHE = 'activity-1.5.1';
+const CACHE = 'activity-1.5.2';
 // Every file the app needs, saved on install so it opens with no signal on the very first try.
 // When you add or rename a file in js/, add it here too.
 const CORE = [
@@ -117,7 +117,8 @@ const CORE = [
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)));
+  // cache: 'reload' skips the browser's 10-minute file cache, so a new version never saves old files.
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE.map((url) => new Request(url, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (event) => {
@@ -131,7 +132,7 @@ self.addEventListener('activate', (event) => {
 // The page sends the list of files it loaded so every module is available offline.
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'cache') {
-    event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(event.data.urls)).catch(() => {}));
+    event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(event.data.urls.map((url) => new Request(url, { cache: 'reload' })))).catch(() => {}));
   }
 });
 
@@ -141,7 +142,8 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(request, { ignoreSearch: true });
-    const network = fetch(request)
+    // Refresh in the background with a check against the server (not the 10-minute browser cache).
+    const network = fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' })
       .then((response) => {
         if (response.ok) cache.put(request, response.clone());
         return response;
