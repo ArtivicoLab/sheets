@@ -43,7 +43,7 @@ const REMIND = ['location', 'load', 'tripMiles', 'odometer']; // truck and trail
 // tapped first get the location typed after. Undo on the arrival that started a stop goes back
 // to the previous stop. No save or next-line step, no questions.
 // simple: the driver tracks activities only, so no boxes, no number pad, and no reminders.
-export function renderStopScreen({ draft, editing, simple = false, canInstall, onInstall, onHelp, onReopen, getDayTaps, getLast, getTodayCount, getTodayPay, getWeekPay, onMileRate, getRates, locations, onChange, onNewLocation, onDone, onDelete }) {
+export function renderStopScreen({ draft, editing, simple = false, canInstall, onInstall, onHelp, onReopen, getDayTaps, getLast, getTodayCount, getTodayPay, getWeekPay, getWeekMiles, onMileRate, getRates, locations, onChange, onNewLocation, onDone, onDelete }) {
   const root = el('div', { className: 'stop' });
   let active = 'location';
   let fresh = true; // first key into a box replaces its value
@@ -345,7 +345,20 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
     };
     // Your $ per mile, first in the top-right group; tap to change it in a pop-up.
     const editRate = () => openMileRateModal(getTodayPay().perMile, (v) => { onMileRate(v); draw(); });
-    const ratePill = el('button', { type: 'button', className: 'pill-btn rate-pill', 'aria-label': 'Change pay per mile', onclick: editRate }, `$${getTodayPay().perMile}/mi`);
+    // It takes turns: your rate, this week's truck (odometer) miles at that rate, this week's load miles at that rate.
+    const perMile = getTodayPay().perMile;
+    const wk = getWeekMiles();
+    const dollars = (miles) => `$${Math.round(miles * perMile).toLocaleString('en-US')}`;
+    const ratePill = el('button', {
+      type: 'button',
+      className: 'pill-btn rate-pill',
+      'aria-label': `Pay per mile $${perMile}. This week: truck miles ${dollars(wk.driven)}, load miles ${dollars(wk.load)}. Tap to change the rate.`,
+      onclick: editRate,
+    }, [
+      el('span', { className: 'rate-face', textContent: `$${perMile}/mi` }),
+      el('span', { className: 'rate-face', textContent: `Truck ${dollars(wk.driven)}` }),
+      el('span', { className: 'rate-face', textContent: `Loads ${dollars(wk.load)}` }),
+    ]);
     let buttons;
     if (payMode) buttons = [pill('Log', flipTo(false))];
     else if (showDetails) buttons = [pill('Back', () => { showDetails = false; draw(); })];

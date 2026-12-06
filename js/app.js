@@ -17,6 +17,7 @@ import { draftToEntry } from './entries/draftToEntry.js';
 import { deleteEntry } from './entries/deleteEntry.js';
 import { mergeEntries } from './entries/mergeEntries.js';
 import { entriesInWeek } from './entries/entriesInWeek.js';
+import { mileTotals } from './entries/mileTotals.js';
 import { recentLocations } from './entries/recentLocations.js';
 import { odometerStart } from './entries/odometerStart.js';
 import { recomputeMiles } from './entries/recomputeMiles.js';
@@ -141,6 +142,8 @@ function init() {
         return estimateEarnings(today, state.rates, state.mileRate);
       },
       getWeekPay: () => estimateEarnings(entriesInWeek(state.entries, weekStart(todayString())), state.rates, state.mileRate).total,
+      // This week's miles: driven (odometer, truck) and load miles entered.
+      getWeekMiles: () => mileTotals(entriesInWeek(state.entries, weekStart(todayString()))),
       onMileRate: (value) => {
         state.mileRate = value;
         saveMileRate(value);

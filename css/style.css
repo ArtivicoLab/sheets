@@ -546,3 +546,13 @@ body:has(.week-pay-slot) .savebar{bottom:calc(94px + env(safe-area-inset-bottom)
 .wpb-main{gap:8px}
 .wpb-main b{font-size:1.25rem}
 .wpb-split{flex-direction:row;gap:8px;font-size:.7rem}
+/* $/mi button takes turns: rate, truck miles $, load miles $ (about 3 seconds each, sliding up) */
+.rate-pill{display:grid;align-items:center;overflow:hidden}
+.rate-face{grid-area:1/1;text-align:center;white-space:nowrap;animation:rate-turn 9s ease-in-out infinite}
+.rate-face:nth-child(2){animation-delay:3s}
+.rate-face:nth-child(3){animation-delay:6s}
+.rate-face:nth-child(n+2){opacity:0;transform:translateY(110%)}
+@keyframes rate-turn{0%{opacity:0;transform:translateY(110%)}5%,30%{opacity:1;transform:none}36%,100%{opacity:0;transform:translateY(-110%)}}
+.rate-face:first-child{animation-name:rate-turn-first}
+@keyframes rate-turn-first{0%,30%{opacity:1;transform:none}36%,94%{opacity:0;transform:translateY(-110%)}95%{opacity:0;transform:translateY(110%)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rate-face{animation:none !important}.rate-face:nth-child(n+2){display:none}}
