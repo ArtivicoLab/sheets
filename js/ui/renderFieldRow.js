@@ -21,7 +21,10 @@ export function renderFieldRow(fields, active) {
   };
   scroller.addEventListener('scroll', update, { passive: true });
   requestAnimationFrame(() => {
-    scroller.scrollLeft = active === 'truck' || active === 'trailer' ? scroller.scrollWidth : 0;
+    // Keep the active box in view: a box past the first three (Odometer, Truck, Trailer) slides the row to the end.
+    const box = scroller.querySelector('.field.active');
+    const hidden = box && box.offsetLeft + box.offsetWidth > scroller.clientWidth;
+    scroller.scrollLeft = hidden ? scroller.scrollWidth : 0;
     update();
   });
   return wrap;
