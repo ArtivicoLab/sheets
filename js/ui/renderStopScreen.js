@@ -14,6 +14,7 @@ import { renderFieldRow } from './renderFieldRow.js';
 import { renderPayWatermark } from './renderPayWatermark.js';
 import { renderHeadActions } from './renderHeadActions.js';
 import { openMileRateModal } from './openMileRateModal.js';
+import { getWeekendLines } from '../data/getWeekendLines.js';
 import { formatMoney } from '../lib/formatMoney.js';
 import { icon } from '../lib/icon.js';
 import { buzz } from '../lib/buzz.js';
@@ -43,7 +44,7 @@ const REMIND = ['location', 'load', 'tripMiles', 'odometer']; // truck and trail
 // tapped first get the location typed after. Undo on the arrival that started a stop goes back
 // to the previous stop. No save or next-line step, no questions.
 // simple: the driver tracks activities only, so no boxes, no number pad, and no reminders.
-export function renderStopScreen({ draft, editing, simple = false, canInstall, onInstall, onHelp, onReopen, getDayTaps, getLast, getTodayCount, getTodayPay, getWeekPay, getWeekMiles, onMileRate, getRates, locations, onChange, onNewLocation, onDone, onDelete }) {
+export function renderStopScreen({ draft, editing, simple = false, canInstall, onInstall, onHelp, onReopen, getDayTaps, getLast, getTodayCount, getTodayPay, getWeekPay, getWeekMiles, onMileRate, weekend = () => false, getStreak = () => 0, onWeekendTap = () => {}, getRates, locations, onChange, onNewLocation, onDone, onDelete }) {
   const root = el('div', { className: 'stop' });
   let active = 'location';
   let fresh = true; // first key into a box replaces its value
@@ -172,6 +173,7 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
       nudge = empty ? { key: empty, strong: false } : null;
     }
     buzz();
+    if (weekend()) onWeekendTap();
     // Keep the reminder through the save's redraw so the banner can mention it; clear it after.
     nudgeHeld = true;
     try {
@@ -205,6 +207,13 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
       .reduce((sum, t) => sum + tapPay(c.timed && !t.end ? { ...t, end: nowTime(), endAt: Date.now() } : t, rate, c.timed), 0);
     const money = earned > 0 ? `, ${formatMoney(Math.round(earned * 100) / 100)} today` : '';
     const hint = nudge && nudge.strong ? '. Add the location' : '';
+    if (weekend()) {
+      // Weekend attitude: a fun line on top, the usual details underneath.
+      const lines = getWeekendLines();
+      const line = lines[Math.floor(Math.random() * lines.length)];
+      showToast({ code: c.code, group: c.group, iconName: c.icon, title: line, detail: `${title}${money}${hint}` });
+      return;
+    }
     showToast({ code: c.code, group: c.group, iconName: c.icon, title, detail: `${detail}${money}${hint}` });
   };
   const undo = () => {
@@ -283,7 +292,7 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
     if (full != null && last != null) odoSub = full < last ? 'Check: below start' : `${full} (${full - last} mi)`;
 
     const field = (key, label, value, sub) =>
-      el('button', { type: 'button', className: ['field', active === key && 'active', nudge && nudge.key === key && (nudge.strong ? 'nudge-strong' : 'nudge-soft')].filter(Boolean).join(' '), onclick: () => focus(key) },
+      el('button', { type: 'button', className: ['field', active === key && 'active', nudge && nudge.key === key && (nudge.strong ? 'nudge-strong' : 'nudge-soft'), key === 'tripMiles' && weekend() && 'we-sparkle'].filter(Boolean).join(' '), onclick: () => focus(key) },
         [el('small', { textContent: label }), el('b', { textContent: value || ' ' }), sub ? el('small', { textContent: sub }) : null]);
 
     const k = FIELD_KEYS[active];
@@ -375,7 +384,9 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
       el('div', { className: 'when' }, [
         payMode || note || editing
           ? el('small', { textContent: payMode ? `${formatLongDay(draft.date)}, est. pay` : note || 'Editing' })
-          : el('small', { textContent: `${count} today` }),
+          : weekend()
+            ? el('small', { className: 'we-badge', textContent: `Weekend${getStreak() ? ` ${getStreak()}` : ''}, ${count} today` })
+            : el('small', { textContent: `${count} today` }),
         el('b', { textContent: payMode ? formatMoney(getTodayPay().total) : editing ? formatDayLabel(draft.date) : formatLongDay(draft.date) }),
       ]),
       renderHeadActions([showDetails || editing ? null : ratePill, ...buttons]),
@@ -391,7 +402,7 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
           renderFieldRow([
             field('location', 'Location #', pending ?? draft.location, pending !== null ? 'New location' : null),
             field('load', 'Load #', draft.load),
-            field('tripMiles', 'Load miles', draft.tripMiles, 'To go'),
+            field('tripMiles', 'Load miles', draft.tripMiles, weekend() ? '+$0.07/mi' : 'To go'),
             field('odometer', 'Odometer end', draft.odometerInput, odoSub),
             field('truck', 'Truck #', draft.truck, draft.truck && draft.carried && draft.carried.truck ? 'Same truck' : null),
             field('trailer', 'Trailer(s)', draft.trailer),

@@ -559,3 +559,68 @@ body:has(.week-pay-slot) .savebar{bottom:calc(94px + env(safe-area-inset-bottom)
 .tour-card{overflow-y:auto;overscroll-behavior:contain}
 /* Skip / Back / Next always visible at the bottom of a tour card, even when its text scrolls */
 .tour-card .tour-actions{position:sticky;bottom:-12px;margin:0 -16px -12px;padding:8px 16px 12px;background:var(--surface);box-shadow:0 -10px 12px -10px rgba(0,0,0,.18)}
+
+/* ================= Weekend mode (Saturday and Sunday, payroll clock) ================= */
+/* 1. Rainbow edge: a thin glowing border around the whole screen, slowly cycling colors */
+@property --we-angle{syntax:'<angle>';inherits:false;initial-value:0deg}
+html[data-weekend="on"] body::after{content:"";position:fixed;inset:0;z-index:90;pointer-events:none;padding:3px;
+  background:conic-gradient(from var(--we-angle),#ff3d71,#ffb020,#ffe14d,#2ee59d,#2f9bff,#8b5cff,#ff3d71);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  filter:drop-shadow(0 0 6px rgba(255,176,32,.55));animation:we-spin 6s linear infinite}
+@keyframes we-spin{to{--we-angle:360deg}}
+/* 2. Sunset sky: the background glow goes warm gold, orange, and pink */
+html[data-weekend="on"] body::before{background-image:radial-gradient(70% 45% at 0% 0%,rgba(255,176,32,.32),transparent 70%),radial-gradient(60% 40% at 100% 18%,rgba(255,61,113,.22),transparent 70%),radial-gradient(80% 50% at 50% 105%,rgba(255,140,40,.26),transparent 70%)}
+/* 3. Gold shimmer: a soft shine sweeps across the activity cards now and then */
+html[data-weekend="on"] .codes > .code::before{content:"";position:absolute;inset:0;z-index:2;border-radius:var(--radius);pointer-events:none;
+  background:linear-gradient(110deg,transparent 30%,rgba(255,236,170,.55) 48%,rgba(255,255,255,.75) 50%,rgba(255,236,170,.55) 52%,transparent 70%);
+  background-size:300% 100%;background-position:150% 0;animation:we-shine 7s ease-in-out infinite;animation-delay:calc(var(--i) * 90ms)}
+@keyframes we-shine{0%,70%{background-position:150% 0}100%{background-position:-50% 0}}
+/* 4 and 5. Weekend pay bar: gold shimmer and a WEEKEND tag with the extra earned */
+.week-pay-bar.weekend{background:linear-gradient(100deg,var(--surface) 0%,color-mix(in srgb,#ffb020 22%,var(--surface)) 50%,var(--surface) 100%);background-size:200% 100%;animation:we-bar 5s ease-in-out infinite}
+@keyframes we-bar{0%,100%{background-position:0 0}50%{background-position:100% 0}}
+.wpb-weekend{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:linear-gradient(120deg,#ffb020,#ff6b3d);color:#1a1000;box-shadow:0 2px 8px rgba(255,140,40,.4)}
+.wpb-weekend small{font-size:.62rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+.wpb-weekend b{font-size:.85rem;font-weight:900;font-variant-numeric:tabular-nums}
+/* 6. Golden signature in the tab bar */
+html[data-weekend="on"] .signature{background:linear-gradient(100deg,#ffb020,#ff6b3d 50%,#ffe14d);-webkit-background-clip:text;background-clip:text;opacity:.22}
+/* 7. Confetti burst */
+.confetti{position:fixed;inset:0;z-index:95;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:we-fall 1.2s cubic-bezier(.2,.6,.4,1) forwards}
+@keyframes we-fall{to{transform:translate(var(--x),105vh) rotate(var(--r));opacity:.9}}
+/* 8. Truck drive-by across the top */
+.truck-drive{position:fixed;top:calc(2px + env(safe-area-inset-top));left:-48px;z-index:96;pointer-events:none;color:#ffb020;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25));animation:we-drive 3s cubic-bezier(.45,.05,.55,.95) forwards}
+.truck-drive .icon svg{width:30px;height:30px;stroke-width:2.2}
+@keyframes we-drive{0%{transform:translateX(0)}100%{transform:translateX(calc(100vw + 96px))}}
+/* 10. Sunday wrap-up card */
+.weekend-wrap{text-align:center;background:linear-gradient(160deg,color-mix(in srgb,#ffb020 16%,var(--surface)),var(--surface) 60%)}
+.wrap-kicker{display:block;font-size:.7rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#d98a00}
+.wrap-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.wrap-stat{padding:10px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.wrap-stat b{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums}
+.wrap-stat small{font-size:.72rem;color:var(--muted);font-weight:700}
+.wrap-pay{font-size:1.15rem;font-weight:800}
+/* 11. WEEKEND badge at the top, gently pulsing */
+.we-badge{display:inline-block !important;width:max-content;padding:1px 8px;border-radius:999px;background:linear-gradient(120deg,#ffb020,#ff6b3d);color:#1a1000 !important;font-weight:900 !important;animation:we-pulse 2.4s ease-in-out infinite}
+@keyframes we-pulse{50%{box-shadow:0 0 0 4px rgba(255,176,32,.25)}}
+/* 12. Sparkles on the Load miles box, with +$0.07/mi */
+.field.we-sparkle{position:relative;overflow:hidden}
+.field.we-sparkle small:last-child{color:#d98a00;font-weight:900}
+.field.we-sparkle::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 20% 30%,rgba(255,200,60,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 75% 25%,rgba(255,255,255,.95) 0 1.5px,transparent 2.5px),radial-gradient(circle at 60% 75%,rgba(255,170,40,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 35% 80%,rgba(255,230,120,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 88% 65%,rgba(255,200,60,.9) 0 1.5px,transparent 2.5px);
+  animation:we-twinkle 1.8s ease-in-out infinite}
+@keyframes we-twinkle{0%,100%{opacity:.25;transform:scale(.96)}50%{opacity:1;transform:scale(1.03)}}
+/* 13. Gold Go next, $/mi, and active box outline */
+html[data-weekend="on"] .keypad .keys button.primary:not(.alt){background:linear-gradient(120deg,#ffb020,#ff8a3d);color:#1a1000;border-color:transparent}
+html[data-weekend="on"] .rate-pill{color:#d98a00;box-shadow:0 0 0 1.5px #ffb020}
+html[data-weekend="on"] .field.active{border-color:#ffb020;background:color-mix(in srgb,#ffb020 14%,var(--surface))}
+/* 14. Weekend rows on the Week sheet (screen only) */
+.sheet tr.we-row td:first-child{box-shadow:inset 4px 0 0 #ffb020}
+.we-tag{display:inline-block;margin-top:3px;padding:0 5px;border-radius:4px;background:#ffb020;color:#1a1000;font-size:9px;font-weight:900;letter-spacing:.06em}
+@media print{.sheet tr.we-row td:first-child{box-shadow:none}}
+/* 15. Weekend streak line on the Week summary */
+.we-streak{color:#d98a00 !important;font-weight:700}
+/* Reduce motion: keep the colors, skip the movement */
+@media (prefers-reduced-motion:reduce){
+  html[data-weekend="on"] body::after,html[data-weekend="on"] .codes > .code::before,.week-pay-bar.weekend,.we-badge,.field.we-sparkle::after{animation:none !important}
+  html[data-weekend="on"] .codes > .code::before{display:none}
+}

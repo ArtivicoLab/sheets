@@ -53,6 +53,15 @@ import { estimateEarnings } from './entries/estimateEarnings.js';
 import { loadMileRate } from './storage/loadMileRate.js';
 import { saveMileRate } from './storage/saveMileRate.js';
 import { renderWeekPayBar } from './ui/renderWeekPayBar.js';
+import { isWeekendNow } from './lib/isWeekendNow.js';
+import { parseDate } from './lib/parseDate.js';
+import { addDays } from './lib/addDays.js';
+import { loadFlag } from './storage/loadFlag.js';
+import { saveFlag } from './storage/saveFlag.js';
+import { weekendStreak } from './entries/weekendStreak.js';
+import { burstConfetti } from './ui/burstConfetti.js';
+import { driveTruck } from './ui/driveTruck.js';
+import { openWeekendWrap } from './ui/openWeekendWrap.js';
 
 function init() {
   requestPersist();
@@ -105,7 +114,43 @@ function init() {
   // This week's estimated pay, in its own footer bar above the tabs (kept fresh after every change).
   const showWeekPay = () => {
     const pay = estimateEarnings(entriesInWeek(state.entries, weekStart(todayString())), state.rates, state.mileRate);
-    payBar.replaceChildren(renderWeekPayBar(pay, () => go('week', { week: weekStart(todayString()) })));
+    payBar.replaceChildren(renderWeekPayBar(pay, () => go('week', { week: weekStart(todayString()) }), isWeekendNow()));
+  };
+
+  // Weekend mode: Saturday and Sunday on the payroll clock. Styles key off html[data-weekend="on"];
+  // checked every minute so it switches on at midnight Saturday and off at midnight Monday.
+  const applyWeekend = () => {
+    const on = isWeekendNow();
+    if ((document.documentElement.dataset.weekend === 'on') !== on) {
+      document.documentElement.dataset.weekend = on ? 'on' : 'off';
+      if (state.view) render();
+    }
+  };
+  // First activity tapped on each weekend day sets off a quick confetti burst, once per day.
+  const weekendTap = () => {
+    const flag = `confetti_${todayString()}`;
+    if (loadFlag(flag)) return;
+    saveFlag(flag);
+    burstConfetti();
+  };
+  // Sunday evening (6 PM Central or later), once per weekend: the wrap-up card.
+  const maybeWrapUp = () => {
+    const today = todayString();
+    if (!isWeekendNow() || parseDate(today).getDay() !== 0 || nowTime() < '18:00') return;
+    const flag = `wrap_${today}`;
+    if (loadFlag(flag)) return;
+    const weekendDays = state.entries.filter((e) => e.date === today || e.date === addDays(today, -1));
+    if (!weekendDays.length) return;
+    saveFlag(flag);
+    const pay = estimateEarnings(weekendDays, state.rates, state.mileRate);
+    openWeekendWrap({
+      activities: weekendDays.reduce((n, e) => n + getTaps(e).length, 0),
+      loadMiles: pay.loadMiles,
+      driven: mileTotals(weekendDays).driven,
+      extra: pay.weekend,
+      pay: pay.total,
+      streak: weekendStreak(state.entries, today),
+    });
   };
 
   const renderLog = () => {
@@ -144,6 +189,9 @@ function init() {
       getWeekPay: () => estimateEarnings(entriesInWeek(state.entries, weekStart(todayString())), state.rates, state.mileRate).total,
       // This week's miles: driven (odometer, truck) and load miles entered.
       getWeekMiles: () => mileTotals(entriesInWeek(state.entries, weekStart(todayString()))),
+      weekend: () => isWeekendNow(),
+      getStreak: () => weekendStreak(state.entries, todayString()),
+      onWeekendTap: weekendTap,
       onMileRate: (value) => {
         state.mileRate = value;
         saveMileRate(value);
@@ -191,6 +239,7 @@ function init() {
   const renderWeek = () => renderWeekView({
     rates: state.rates,
     mileRate: state.mileRate,
+    streak: weekendStreak(state.entries, todayString()),
     week: entriesInWeek(state.entries, state.week),
     start: state.week,
     onWeek: (start) => go('week', { week: start }),
@@ -274,6 +323,10 @@ function init() {
 
   render();
   registerServiceWorker();
+  applyWeekend();
+  setInterval(applyWeekend, 60000);
+  if (isWeekendNow()) setTimeout(driveTruck, 900);
+  setTimeout(maybeWrapUp, 1500);
   // First-time walkthrough: opens on the Log tab until the driver ticks "Don't show this again".
   if (!loadTourSeen()) {
     if (state.view !== 'log') go('log');

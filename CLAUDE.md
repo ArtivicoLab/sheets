@@ -69,6 +69,7 @@ Entry shape: `id, date, location, taps[{code, time}], codes[] (unique, derived),
 
 - Static only: HTML, CSS, and vanilla JS (ES modules). No frameworks, no bundler, no build step.
 - One function per file in `js/`; keep files short. File name matches the exported function name.
+- Weekend mode: on Saturday and Sunday Central (`isWeekendNow`, preview with `?weekend=1`) `html[data-weekend="on"]` turns on the weekend styles at the end of `css/style.css`, the footer shows the weekend extra, the first tap each day throws confetti, and Sunday from 6 PM a wrap-up card shows once (`activity_flag_<name>` keys via `loadFlag`/`saveFlag`). Weekend extra = weekend load miles × $0.07, included in `estimateEarnings`. Keep help.html's Weekends section in step.
 - Night mode (Themes tab, `activity_night`: auto/on/off, default auto follows the phone): `nightTheme` builds a dark version of any theme; `resolveTheme` picks it.
 - Design: themes in `js/data/getThemes.js` (9 color-coded where every code has its own color and icon, plus 10 calm ones), picked in the Themes tab and saved under `activity_theme_v2`. The main theme is "Color top band" (`header-band`). All colors come from CSS variables set by `js/lib/applyTheme.js`; never hard-code colors in components. The printed sheet stays plain black on white.
 - No "seen in app" or "missing" tracking. This is the driver's own record; they compare with Walmart themselves.

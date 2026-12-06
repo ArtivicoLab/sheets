@@ -4,6 +4,7 @@ import { formatTap } from '../lib/formatTap.js';
 import { toEastern } from '../lib/toEastern.js';
 import { getActivityCodes } from '../data/getActivityCodes.js';
 import { getTaps } from '../entries/getTaps.js';
+import { isWeekend } from '../lib/isWeekend.js';
 
 // One line of the weekly sheet. On screen you type straight into the cells, like a spreadsheet:
 // location, load #, notes, load miles, odometer, and each activity's time (Central).
@@ -64,8 +65,10 @@ export function renderSheetRow(entry, dateLabel, { onEditRow, onEditTap, onRemov
   ].filter(Boolean).join(' ');
   const truckText = [entry.truck && `Truck ${entry.truck}`, entry.trailer && `Trl ${entry.trailer}`].filter(Boolean).join(', ');
 
-  return el('tr', { className: 'filled' }, [
-    el('td', {}, dateLabel || []),
+  // Saturday and Sunday lines get a gold stripe and a WE tag on screen (the printout stays plain).
+  const weekendLine = isWeekend(entry.date);
+  return el('tr', { className: weekendLine ? 'filled we-row' : 'filled' }, [
+    el('td', {}, [...(dateLabel ? [].concat(dateLabel) : []), weekendLine && dateLabel ? el('span', { className: 'we-tag no-print', textContent: 'WE' }) : null]),
     el('td', {}, [field('location', entry.location, 'Location'), printText(entry.location)]),
     el('td', {}, tags),
     el('td', {}, [

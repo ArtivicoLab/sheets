@@ -1,7 +1,7 @@
 // Offline support: serve the app from the phone, refresh files in the background when online.
 // CACHE carries the app version: keep it equal to getVersion() in js/data/getVersion.js.
 // Changing it makes every phone drop the old files and load the new release.
-const CACHE = 'activity-1.5.3';
+const CACHE = 'activity-1.6.0';
 // Every file the app needs, saved on install so it opens with no signal on the very first try.
 // When you add or rename a file in js/, add it here too.
 const CORE = [
@@ -15,6 +15,7 @@ const CORE = [
   './js/data/getThemes.js',
   './js/data/getTourSteps.js',
   './js/data/getVersion.js',
+  './js/data/getWeekendLines.js',
   './js/entries/countByCode.js',
   './js/entries/deleteEntry.js',
   './js/entries/draftToEntry.js',
@@ -35,6 +36,7 @@ const CORE = [
   './js/entries/timedTotals.js',
   './js/entries/toDraft.js',
   './js/entries/upsertEntry.js',
+  './js/entries/weekendStreak.js',
   './js/lib/addDays.js',
   './js/lib/applyTheme.js',
   './js/lib/buzz.js',
@@ -53,6 +55,7 @@ const CORE = [
   './js/lib/icon.js',
   './js/lib/isInstalled.js',
   './js/lib/isWeekend.js',
+  './js/lib/isWeekendNow.js',
   './js/lib/makeId.js',
   './js/lib/mileTotalsText.js',
   './js/lib/nightTheme.js',
@@ -75,6 +78,7 @@ const CORE = [
   './js/storage/clearAll.js',
   './js/storage/loadDraft.js',
   './js/storage/loadEntries.js',
+  './js/storage/loadFlag.js',
   './js/storage/loadMileRate.js',
   './js/storage/loadNight.js',
   './js/storage/loadRates.js',
@@ -84,14 +88,18 @@ const CORE = [
   './js/storage/requestPersist.js',
   './js/storage/saveDraft.js',
   './js/storage/saveEntries.js',
+  './js/storage/saveFlag.js',
   './js/storage/saveMileRate.js',
   './js/storage/saveNight.js',
   './js/storage/saveSimpleMode.js',
   './js/storage/saveTheme.js',
   './js/storage/saveTourSeen.js',
+  './js/ui/burstConfetti.js',
+  './js/ui/driveTruck.js',
   './js/ui/renderCodePicker.js',
   './js/ui/renderCredit.js',
   './js/ui/openMileRateModal.js',
+  './js/ui/openWeekendWrap.js',
   './js/ui/renderEraseButton.js',
   './js/ui/renderFieldRow.js',
   './js/ui/renderInstallHelp.js',
