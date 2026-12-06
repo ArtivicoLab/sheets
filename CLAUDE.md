@@ -35,7 +35,7 @@ Pay:
 - Activities and miles map to pay codes on the stub. Pay codes seen so far: `REGULAR EARNING`, `STOP DROP`, `TRAINNEWDRIVER`. Rates and the full code mapping are not confirmed yet; see `todo.md`.
 - `CO STK CONT` (company stock contribution) is on the stub but is not a driver activity. Do not treat it as one.
 - Weekend miles (Saturday and Sunday) pay an extra $0.07 per mile, applied to load miles (`js/data/getPayRates.js`). Which miles it applies to is not confirmed.
-- Pay rates are company rates from the pay stub, the same for every driver, built in at `js/data/getPayRates.js` (not editable in the app): AR, AD, LL, LU, ST, SD $12.75 each; HK $10; LO $42; load miles $0.6415; weekend load miles +$0.07; BD and WT are UNSCHED TIME $17/hr; TR is TRAINING $26.532/hr. Pay shown anywhere is an estimate of activities only (`estimatePay`, `tapPay`); miles are tracked but never counted in pay (the driver asked for activities only). Pay period is two Saturday to Friday weeks.
+- Pay rates are company rates from the pay stub, the same for every driver, built in at `js/data/getPayRates.js` (not editable in the app): AR, AD, LL, LU, ST, SD $12.75 each; HK $10; LO $42; load miles $0.6415; weekend load miles +$0.07; BD and WT are UNSCHED TIME $17/hr; TR is TRAINING $26.532/hr. Pay estimates (`estimateEarnings`) = activities at company rates + load miles at the driver's own $ per mile (`activity_mile_rate`, default $0.6415, changed through the $/mi pill at the top of the Log screen, `openMileRateModal`). This week's estimate is a watermark behind the cards (`renderPayWatermark`); the cards soften now and then to reveal it but stay on top and tappable. The top-right buttons sit in a group that slides sideways (`renderHeadActions`). Pay period is two Saturday to Friday weeks.
 - `help.html` (How to use), `about.html`, and `privacy.html` are plain pages linked from the More tab. Keep `help.html` in step with how the app actually behaves; update it with every behavior change. Keep the privacy page true: nothing leaves the phone, no analytics.
 - Taxes and deductions are out of scope for now. The app tracks gross earnings.
 - Never commit real pay amounts or stub screenshots to the repo.
@@ -46,7 +46,8 @@ The driver uses this on an iPhone between stops, often while running late. Every
 
 - One tap per activity. Each tap stamps the current time and adds a new record; tapping again adds another. Undo removes the last tap; Details lists every tap to fix its time or remove it.
 - No phone keyboard for Location, Load #, Load miles, or Odometer. The big on-screen keypad (`js/ui/renderKeypad.js`) is always visible, starts on Location, and Next moves to the next box. Never hide it behind a tap.
-- Odometer: driver types only the last 3 or 4 digits; `completeOdometer` fills the rest from the previous reading, and miles are the difference.
+- Odometer: each line has a start and an end. The Log Odometer box is the end; the driver types only the last 3 or 4 digits and `completeOdometer` fills the rest from the start. Start = typed `odoStart`, else the previous line's end on the same truck (`odometerStart`, `previousOdometer`); a different truck carries nothing. Miles = end - start; end below start sets `odoCheck`, shows Check in red, and is left out of mile totals. `recomputeMiles` refreshes later lines after a sheet edit.
+- Truck # and trailer(s) (`truck`, `trailer`) carry to the next stop like location and load; on the Log screen they sit past the first four boxes in a row that slides sideways (`renderFieldRow`, arrow at the right edge); Go next order: location, load, load miles, odometer, truck, trailer. No reminders for truck or trailer. Drivers can change trucks mid-week: a new truck # starts its odometer fresh.
 - The in-progress stop is a draft in localStorage (`activity_draft`) so locking the phone loses nothing.
 - Fixed bottom: a tab bar (Log, Week, Themes, More). Tap targets at least 44px.
 - The sheet (screen and print) lists activities only, never pay amounts: the driver checks it against the company system. Pay estimates live outside the sheet (card tags, Pay side, Week summary tiles).
@@ -68,6 +69,7 @@ Entry shape: `id, date, location, taps[{code, time}], codes[] (unique, derived),
 
 - Static only: HTML, CSS, and vanilla JS (ES modules). No frameworks, no bundler, no build step.
 - One function per file in `js/`; keep files short. File name matches the exported function name.
+- Night mode (Themes tab, `activity_night`: auto/on/off, default auto follows the phone): `nightTheme` builds a dark version of any theme; `resolveTheme` picks it.
 - Design: themes in `js/data/getThemes.js` (9 color-coded where every code has its own color and icon, plus 10 calm ones), picked in the Themes tab and saved under `activity_theme_v2`. The main theme is "Color top band" (`header-band`). All colors come from CSS variables set by `js/lib/applyTheme.js`; never hard-code colors in components. The printed sheet stays plain black on white.
 - No "seen in app" or "missing" tracking. This is the driver's own record; they compare with Walmart themselves.
 - What to track (More tab, `activity_simple`): Activities only hides the four boxes and the keypad, gives the cards the whole Log screen, and turns off reminders; Activities + details is the full screen. Default is details.

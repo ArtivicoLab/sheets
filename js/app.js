@@ -18,7 +18,8 @@ import { deleteEntry } from './entries/deleteEntry.js';
 import { mergeEntries } from './entries/mergeEntries.js';
 import { entriesInWeek } from './entries/entriesInWeek.js';
 import { recentLocations } from './entries/recentLocations.js';
-import { previousOdometer } from './entries/previousOdometer.js';
+import { odometerStart } from './entries/odometerStart.js';
+import { recomputeMiles } from './entries/recomputeMiles.js';
 import { newDraft } from './entries/newDraft.js';
 import { toDraft } from './entries/toDraft.js';
 import { migrateToCentral } from './entries/migrateToCentral.js';
@@ -30,6 +31,9 @@ import { renderMoreView } from './ui/renderMoreView.js';
 import { renderThemesView } from './ui/renderThemesView.js';
 import { getThemes } from './data/getThemes.js';
 import { applyTheme } from './lib/applyTheme.js';
+import { resolveTheme } from './lib/resolveTheme.js';
+import { loadNight } from './storage/loadNight.js';
+import { saveNight } from './storage/saveNight.js';
 import { loadTheme } from './storage/loadTheme.js';
 import { saveTheme } from './storage/saveTheme.js';
 import { clearAll } from './storage/clearAll.js';
@@ -44,7 +48,10 @@ import { saveTourSeen } from './storage/saveTourSeen.js';
 import { loadSimpleMode } from './storage/loadSimpleMode.js';
 import { saveSimpleMode } from './storage/saveSimpleMode.js';
 import { loadRates } from './storage/loadRates.js';
-import { estimatePay } from './entries/estimatePay.js';
+import { estimateEarnings } from './entries/estimateEarnings.js';
+import { loadMileRate } from './storage/loadMileRate.js';
+import { saveMileRate } from './storage/saveMileRate.js';
+import { renderWeekPayBar } from './ui/renderWeekPayBar.js';
 
 function init() {
   requestPersist();
@@ -52,19 +59,24 @@ function init() {
   document.addEventListener('touchstart', () => {}, { passive: true });
   const themes = getThemes();
   let themeId = loadTheme();
-  applyTheme(themes.find((t) => t.id === themeId) || themes[0]);
+  let night = loadNight();
+  const showTheme = () => applyTheme(resolveTheme(themes, themeId, night));
+  showTheme();
+  // Auto night mode follows the phone switching between light and dark.
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (night === 'auto') showTheme(); });
   let entries = loadEntries().map(migrateToCentral);
   let draft = loadDraft();
   if (draft) draft = toDraft(migrateToCentral(draft));
   // The current line is always already in entries; a line from an earlier day is finished.
-  if (draft && !isDraftEmpty(draft)) entries = upsertEntry(entries, draftToEntry(draft, previousOdometer(entries, draft.id)));
+  if (draft && !isDraftEmpty(draft)) entries = upsertEntry(entries, draftToEntry(draft, odometerStart(entries, draft)));
   if (!draft || draft.date !== todayString()) draft = newDraft(todayString());
   saveEntries(entries);
   const route = readRoute();
-  const state = { rates: loadRates(), entries, view: route.view, week: route.week ? weekStart(route.week) : weekStart(todayString()), editing: null, draft };
+  const state = { mileRate: loadMileRate(), rates: loadRates(), entries, view: route.view, week: route.week ? weekStart(route.week) : weekStart(todayString()), editing: null, draft };
   const main = document.getElementById('app');
   const nav = el('nav', { className: 'tabs' });
-  document.body.append(nav, renderVersionBadge());
+  const payBar = el('div', { className: 'week-pay-slot no-print' });
+  document.body.append(payBar, nav, renderVersionBadge());
   setInterval(() => document.querySelectorAll('.clock').forEach((n) => { n.textContent = formatClock(); }), 1000);
 
   const save = (entries) => {
@@ -80,12 +92,19 @@ function init() {
 
   // Write a line straight into saved entries on every keystroke or tap.
   const writeLine = (d) => {
-    const entry = draftToEntry(d, previousOdometer(state.entries, d.id));
+    const entry = draftToEntry(d, odometerStart(state.entries, d));
     save(isDraftEmpty(d) ? deleteEntry(state.entries, d.id) : upsertEntry(state.entries, entry));
     if (d.id === state.draft.id) {
       state.draft = d;
       saveDraft(d);
     }
+    showWeekPay();
+  };
+
+  // This week's estimated pay, in its own footer bar above the tabs (kept fresh after every change).
+  const showWeekPay = () => {
+    const pay = estimateEarnings(entriesInWeek(state.entries, weekStart(todayString())), state.rates, state.mileRate);
+    payBar.replaceChildren(renderWeekPayBar(pay, () => go('week', { week: weekStart(todayString()) })));
   };
 
   const renderLog = () => {
@@ -94,7 +113,7 @@ function init() {
     return renderStopScreen({
       draft: current,
       editing: Boolean(editing),
-      getLast: (id) => previousOdometer(state.entries, id),
+      getLast: (row) => odometerStart(state.entries, row),
       // Install: Android/Chrome gets the real prompt; iPhone gets the two-step help card.
       simple: loadSimpleMode(),
       onHelp: () => tour(),
@@ -119,7 +138,13 @@ function init() {
       getDayTaps: (date) => state.entries.filter((e) => e.date === date).flatMap((e) => getTaps(e)),
       getTodayPay: () => {
         const today = state.entries.filter((e) => e.date === current.date);
-        return estimatePay(today, state.rates);
+        return estimateEarnings(today, state.rates, state.mileRate);
+      },
+      getWeekPay: () => estimateEarnings(entriesInWeek(state.entries, weekStart(todayString())), state.rates, state.mileRate).total,
+      onMileRate: (value) => {
+        state.mileRate = value;
+        saveMileRate(value);
+        showWeekPay();
       },
       getTodayCount: () => state.entries.filter((e) => e.date === current.date).reduce((n, e) => n + getTaps(e).length, 0),
       locations: recentLocations(state.entries),
@@ -149,6 +174,7 @@ function init() {
     const d = { ...base, taps: base.taps.map((t) => ({ ...t })) };
     apply(d);
     writeLine(d);
+    save(recomputeMiles(state.entries));
     setTimeout(() => {
       const key = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.edit : null;
       const y = window.scrollY;
@@ -161,6 +187,7 @@ function init() {
 
   const renderWeek = () => renderWeekView({
     rates: state.rates,
+    mileRate: state.mileRate,
     week: entriesInWeek(state.entries, state.week),
     start: state.week,
     onWeek: (start) => go('week', { week: start }),
@@ -176,6 +203,8 @@ function init() {
       } : t));
     }),
     onRemoveTap: (id, index) => editRow(id, (d) => { d.taps = d.taps.filter((_, i) => i !== index); }),
+    // What the start would be without a typed one: the previous end on the same truck.
+    getStart: (row) => odometerStart(state.entries, { ...row, odoStart: '' }),
     // The page title becomes the PDF file name, so name it after the week while printing.
     onPrint: () => {
       const before = document.title;
@@ -218,13 +247,21 @@ function init() {
     writeRoute(state.view, state.week);
     const shown = state.editing ? null : state.view;
     nav.replaceChildren(renderSignature(), ...renderTabs(shown, (view) => go(view), shown !== lastTab));
+    showWeekPay();
     lastTab = shown;
     const renderThemes = () => renderThemesView({
       current: themeId,
+      night,
+      onNight: (mode) => {
+        night = mode;
+        saveNight(mode);
+        showTheme();
+        render();
+      },
       onPick: (id) => {
         themeId = id;
         saveTheme(id);
-        applyTheme(themes.find((t) => t.id === id));
+        showTheme();
         render();
       },
     });

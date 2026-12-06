@@ -28,7 +28,7 @@ export function getTourSteps() {
     {
       target: '.fields',
       title: 'Location, load, miles, odometer',
-      text: 'Fill these in with the number pad. The box with the colored outline is the one you are typing in; tap any box to jump to it. Go next moves you to the next box, and turns amber to remind you when a box is still empty.',
+      text: 'Fill these in with the number pad. The box with the colored outline is the one you are typing in; tap any box to jump to it. Go next moves you to the next box, and turns amber to remind you when a box is still empty. Swipe the row left (or tap the arrow) for Truck # and Trailer(s).',
     },
     {
       target: '.keypad .extras',

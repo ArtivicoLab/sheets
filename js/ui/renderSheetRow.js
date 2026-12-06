@@ -9,7 +9,7 @@ import { getTaps } from '../entries/getTaps.js';
 // location, load #, notes, load miles, odometer, and each activity's time (Central).
 // A change saves when you leave the box or press Enter. The printout shows plain text instead.
 // The sheet lists activities only, no pay, so it can be checked line by line against the company system.
-export function renderSheetRow(entry, dateLabel, { onEditRow, onEditTap, onRemoveTap }) {
+export function renderSheetRow(entry, dateLabel, { onEditRow, onEditTap, onRemoveTap, getStart }) {
   const timed = new Set(getActivityCodes().filter((c) => c.timed).map((c) => c.code));
 
   // A text box that sits in the cell; data-edit lets the page put you back in it after saving.
@@ -53,26 +53,34 @@ export function renderSheetRow(entry, dateLabel, { onEditRow, onEditTap, onRemov
   });
 
   const paid = [entry.timeStart, entry.timeEnd].filter(Boolean).map(formatTime).join(' to ');
+  const carriedStart = getStart ? getStart(entry) : null;
+  const start = entry.odoStart || (entry.odometer && carriedStart != null ? String(carriedStart) : '');
+  const odoText = entry.odometer ? `${start ? `${start} to ` : ''}${entry.odometer}` : '';
   const totals = [
     entry.tripMiles != null && `Load ${entry.tripMiles} mi`,
-    entry.odometer,
-    entry.miles != null && `(${entry.miles})`,
+    odoText,
+    entry.odoCheck ? '(check odometer)' : entry.miles != null && `(${entry.miles})`,
     paid,
   ].filter(Boolean).join(' ');
+  const truckText = [entry.truck && `Truck ${entry.truck}`, entry.trailer && `Trl ${entry.trailer}`].filter(Boolean).join(', ');
 
   return el('tr', { className: 'filled' }, [
     el('td', {}, dateLabel || []),
     el('td', {}, [field('location', entry.location, 'Location'), printText(entry.location)]),
     el('td', {}, tags),
     el('td', {}, [
+      field('truck', entry.truck, 'Truck #', { inputmode: 'numeric' }),
+      field('trailer', entry.trailer, 'Trailer(s)'),
       field('load', entry.load, 'Load #', { inputmode: 'numeric' }),
       field('notes', entry.notes, 'Notes'),
-      printText([entry.load, entry.notes].filter(Boolean).join(' ')),
+      printText([truckText, entry.load, entry.notes].filter(Boolean).join(' ')),
     ]),
     el('td', {}, [
       field('tripMiles', entry.tripMiles, 'Load mi', { inputmode: 'numeric' }),
-      field('odometerInput', entry.odometer, 'Odometer', { inputmode: 'numeric' }),
-      entry.miles != null ? el('small', { className: 'no-print cell-note', textContent: `drove ${entry.miles}` }) : null,
+      field('odoStart', entry.odoStart, carriedStart != null ? `Start ${carriedStart}` : 'Odo start', { inputmode: 'numeric' }),
+      field('odometerInput', entry.odometer, 'Odo end', { inputmode: 'numeric' }),
+      entry.odoCheck ? el('small', { className: 'no-print cell-note odo-check', textContent: 'Check: end is below start' }) : null,
+      !entry.odoCheck && entry.miles != null ? el('small', { className: 'no-print cell-note', textContent: `drove ${entry.miles}` }) : null,
       paid ? el('small', { className: 'no-print cell-note', textContent: paid }) : null,
       printText(totals),
     ]),

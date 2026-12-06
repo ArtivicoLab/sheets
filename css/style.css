@@ -441,3 +441,108 @@ body.page h2{scroll-margin-top:calc(24px + env(safe-area-inset-top))}
   .paper .sheet{min-width:620px}
   .paper .sheet-wrap > h2,.paper .sheet-note{position:sticky;left:0}
 }
+.odo-check{color:#c62a2a !important;font-weight:700}
+/* Night mode switch: Auto / On / Off */
+.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.segmented button{min-height:42px;border:0;border-radius:999px;background:transparent;box-shadow:none;font-weight:700;color:var(--muted)}
+.segmented button[aria-checked="true"]{background:var(--focus,var(--accent));color:var(--on-focus,var(--on-accent))}
+/* Log boxes: one row that slides sideways to Truck # and Trailer(s), with an arrow at the edge */
+.fields-wrap{flex:none;position:relative}
+.fields-wrap .fields{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.fields-wrap .fields::-webkit-scrollbar{display:none}
+/* the row scrolls, so boxes stay roomy: three across, never squeezed */
+.fields-wrap .field{flex:0 0 calc((100% - 12px) / 3);scroll-snap-align:start}
+.fields-wrap .field small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.field-arrow{position:absolute;top:50%;right:0;z-index:2;transform:translateY(-50%);width:32px;height:32px;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--focus,var(--accent));color:var(--on-focus,var(--on-accent));border:0;box-shadow:0 2px 8px rgba(0,0,0,.25);animation:arrow-nudge 2.4s ease-in-out infinite}
+.fields-wrap.at-end .field-arrow{animation:none}
+@keyframes arrow-nudge{0%,70%,100%{transform:translateY(-50%)}80%{transform:translate(3px,-50%)}90%{transform:translate(-1px,-50%)}}
+@media (prefers-reduced-motion:reduce){.field-arrow{animation:none}}
+.field-arrow .icon svg{width:18px;height:18px;stroke-width:2.6}
+.fields-wrap.at-end .field-arrow .icon{transform:rotate(180deg)}
+/* Edge shadows on the Log boxes row: a soft shade on whichever side has more boxes to scroll to */
+.fields-wrap::before,.fields-wrap::after{content:"";position:absolute;top:0;bottom:0;width:30px;z-index:1;pointer-events:none;opacity:0;transition:opacity .2s}
+.fields-wrap::before{left:0;border-radius:12px 0 0 12px;background:linear-gradient(to right,rgba(0,0,0,.22),rgba(0,0,0,0))}
+.fields-wrap::after{right:0;border-radius:0 12px 12px 0;background:linear-gradient(to left,rgba(0,0,0,.22),rgba(0,0,0,0))}
+.fields-wrap.more-left::before,.fields-wrap.more-right::after{opacity:1}
+/* The sliding boxes row runs edge to edge of the screen: it starts lined up with the page margin,
+   and boxes slide out to the screen edges. Box sizes and the arrow's spot stay the same. */
+.fields-wrap{margin-left:-14px;margin-right:-14px}
+.fields-wrap .fields{padding:0 14px;scroll-padding:0 14px}
+.fields-wrap .field-arrow{right:14px}
+.fields-wrap::before,.fields-wrap::after{border-radius:0}
+/* Right shadow starts right at the screen's right edge (no margin on that side) and fades inward */
+.fields-wrap::after{right:0;width:40px;background:linear-gradient(to left,rgba(0,0,0,.28),rgba(0,0,0,0))}
+/* Edge glow instead of a black shadow: theme colors that slowly drift (blue, pink, amber) */
+@property --edge-c{syntax:'<color>';inherits:false;initial-value:rgba(0,0,0,0)}
+.fields-wrap::before,.fields-wrap::after{--edge-c:color-mix(in srgb,var(--focus,var(--accent)) 50%,transparent);animation:edge-drift 6s ease-in-out infinite}
+.fields-wrap::after{background:linear-gradient(to left,var(--edge-c),rgba(0,0,0,0))}
+.fields-wrap::before{background:linear-gradient(to right,var(--edge-c),rgba(0,0,0,0))}
+@keyframes edge-drift{
+  0%,100%{--edge-c:color-mix(in srgb,var(--focus,var(--accent)) 50%,transparent)}
+  33%{--edge-c:color-mix(in srgb,var(--code-SD,var(--stop-fg,var(--accent))) 45%,transparent)}
+  66%{--edge-c:color-mix(in srgb,var(--code-LO,var(--layover-fg,var(--accent))) 50%,transparent)}
+}
+@media (prefers-reduced-motion:reduce){.fields-wrap::before,.fields-wrap::after{animation:none}}
+
+/* ---------- This week's estimate as a watermark behind the activity cards ---------- */
+.stop{position:relative}
+.stop > :not(.pay-watermark){position:relative;z-index:1}
+.pay-watermark{position:absolute;left:0;right:0;top:20%;z-index:0;display:flex;flex-direction:column;align-items:center;pointer-events:none;user-select:none;opacity:.13}
+.pay-watermark-amount{display:flex;align-items:flex-start;font-size:clamp(4.5rem,24vw,8.5rem);font-weight:200;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;
+  background:linear-gradient(120deg,var(--focus,var(--accent)),var(--code-SD,var(--stop-fg,var(--accent))) 50%,var(--code-LO,var(--layover-fg,var(--accent))));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pay-watermark-amount small{font-size:.42em;margin:.18em .06em 0 0;font-weight:300}
+.pay-watermark-label{margin-top:.3rem;font-size:.85rem;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:var(--text)}
+/* Now and then the cards soften to show the amount behind them, then come back. They stay on top
+   and tappable; every tap redraws them, which restarts the wait, so it never fades mid-work. */
+.stop .codes{animation:reveal-mark 26s ease-in-out 8s infinite}
+@keyframes reveal-mark{0%,80%,100%{opacity:1}86%,94%{opacity:.42}}
+.stop .codes:active{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.stop .codes{animation:none}}
+/* Pay side: your $ per mile */
+.mile-line{display:flex;align-items:center;gap:4px;margin:0;color:var(--text);font-weight:400}
+.mile-line .mile-rate{display:inline-block;width:5.5rem;min-height:36px;margin:0;padding:4px 8px;font-size:16px;text-align:right}
+.mile-line b{margin-left:auto}
+/* The amount brightens while the cards soften, on the same timing, then both settle back */
+.stop .pay-watermark{animation:mark-glow 26s ease-in-out 8s infinite}
+@keyframes mark-glow{0%,80%,100%{opacity:.13}86%,94%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.stop .pay-watermark{animation:none}}
+/* Top right buttons: one group that slides sideways when they do not all fit; the date never squeezes */
+.stop-head .when{flex:0 0 auto}
+.head-actions{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0}
+.head-actions::-webkit-scrollbar{display:none}
+.head-actions > :first-child{margin-left:auto}
+.head-actions > *{flex:none}
+.head-actions.more-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent)}
+.head-actions.more-left{-webkit-mask-image:linear-gradient(to right,transparent,#000 22px);mask-image:linear-gradient(to right,transparent,#000 22px)}
+.head-actions.more-left.more-right{-webkit-mask-image:linear-gradient(to right,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to right,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
+.rate-pill{font-variant-numeric:tabular-nums;color:var(--focus,var(--accent))}
+/* Pay side miles line: tap to change the rate */
+button.mile-line{width:100%;min-height:0;padding:4px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;font:inherit;font-size:1.05rem;color:var(--text);display:flex;justify-content:space-between;text-align:left}
+button.mile-line span{text-decoration:underline dotted;text-underline-offset:3px}
+button.mile-line:active{transform:none;background:var(--active-bg)}
+/* $ per mile pop-up */
+.rate-field{display:flex;align-items:center;gap:8px;font-size:1.3rem;font-weight:700;color:var(--text)}
+.rate-field input{flex:1;margin:0;font-size:1.5rem;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.rate-field span:last-child{font-size:.95rem;font-weight:600;color:var(--muted)}
+.editor-actions{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:6px}
+.editor-actions button{min-height:52px}
+
+/* ---------- Footer: this week's estimated pay, its own bar above the tabs ---------- */
+/* Only the app's main page has the bar; About, Help, and Privacy keep the plain tab bar height. */
+body:has(.week-pay-slot){--bars:110px;--bottom:calc(110px + env(safe-area-inset-bottom))}
+body:has(.week-pay-slot) .savebar{bottom:calc(110px + env(safe-area-inset-bottom))}
+.week-pay-slot{position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));z-index:5}
+.week-pay-bar{width:100%;max-width:640px;margin:0 auto;min-height:48px;padding:4px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--surface);box-shadow:0 -6px 16px -12px rgba(0,0,0,.35);color:var(--text);text-align:left}
+.week-pay-bar:active{transform:none;background:var(--active-bg)}
+.wpb-main{display:flex;align-items:baseline;gap:10px;min-width:0}
+.wpb-main small{font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.wpb-main b{font-size:1.6rem;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+  background:linear-gradient(120deg,var(--focus,var(--accent)),var(--code-SD,var(--stop-fg,var(--accent))));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wpb-split{display:flex;flex-direction:column;align-items:flex-end;font-size:.72rem;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Slimmer pay bar: one line, so the footer is not too tall */
+body:has(.week-pay-slot){--bars:94px;--bottom:calc(94px + env(safe-area-inset-bottom))}
+body:has(.week-pay-slot) .savebar{bottom:calc(94px + env(safe-area-inset-bottom))}
+.week-pay-bar{min-height:32px;padding:2px 16px}
+.wpb-main{gap:8px}
+.wpb-main b{font-size:1.25rem}
+.wpb-split{flex-direction:row;gap:8px;font-size:.7rem}

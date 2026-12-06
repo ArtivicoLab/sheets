@@ -1,7 +1,7 @@
 // Offline support: serve the app from the phone, refresh files in the background when online.
 // CACHE carries the app version: keep it equal to getVersion() in js/data/getVersion.js.
 // Changing it makes every phone drop the old files and load the new release.
-const CACHE = 'activity-1.3.1';
+const CACHE = 'activity-1.5.0';
 // Every file the app needs, saved on install so it opens with no signal on the very first try.
 // When you add or rename a file in js/, add it here too.
 const CORE = [
@@ -19,6 +19,7 @@ const CORE = [
   './js/entries/deleteEntry.js',
   './js/entries/draftToEntry.js',
   './js/entries/entriesInWeek.js',
+  './js/entries/estimateEarnings.js',
   './js/entries/estimatePay.js',
   './js/entries/getTaps.js',
   './js/entries/isDraftEmpty.js',
@@ -26,8 +27,10 @@ const CORE = [
   './js/entries/migrateToCentral.js',
   './js/entries/mileTotals.js',
   './js/entries/newDraft.js',
+  './js/entries/odometerStart.js',
   './js/entries/previousOdometer.js',
   './js/entries/recentLocations.js',
+  './js/entries/recomputeMiles.js',
   './js/entries/tapPay.js',
   './js/entries/timedTotals.js',
   './js/entries/toDraft.js',
@@ -52,6 +55,7 @@ const CORE = [
   './js/lib/isWeekend.js',
   './js/lib/makeId.js',
   './js/lib/mileTotalsText.js',
+  './js/lib/nightTheme.js',
   './js/lib/minutesBetween.js',
   './js/lib/nowTime.js',
   './js/lib/ordinal.js',
@@ -60,6 +64,7 @@ const CORE = [
   './js/lib/printTitle.js',
   './js/lib/readRoute.js',
   './js/lib/registerServiceWorker.js',
+  './js/lib/resolveTheme.js',
   './js/lib/stampNow.js',
   './js/lib/tapMinutes.js',
   './js/lib/toEastern.js',
@@ -70,6 +75,8 @@ const CORE = [
   './js/storage/clearAll.js',
   './js/storage/loadDraft.js',
   './js/storage/loadEntries.js',
+  './js/storage/loadMileRate.js',
+  './js/storage/loadNight.js',
   './js/storage/loadRates.js',
   './js/storage/loadSimpleMode.js',
   './js/storage/loadTheme.js',
@@ -77,16 +84,22 @@ const CORE = [
   './js/storage/requestPersist.js',
   './js/storage/saveDraft.js',
   './js/storage/saveEntries.js',
+  './js/storage/saveMileRate.js',
+  './js/storage/saveNight.js',
   './js/storage/saveSimpleMode.js',
   './js/storage/saveTheme.js',
   './js/storage/saveTourSeen.js',
   './js/ui/renderCodePicker.js',
   './js/ui/renderCredit.js',
+  './js/ui/openMileRateModal.js',
   './js/ui/renderEraseButton.js',
+  './js/ui/renderFieldRow.js',
   './js/ui/renderInstallHelp.js',
+  './js/ui/renderHeadActions.js',
   './js/ui/renderKeypad.js',
   './js/ui/renderMoreView.js',
   './js/ui/renderPayPanel.js',
+  './js/ui/renderPayWatermark.js',
   './js/ui/renderSheet.js',
   './js/ui/renderSheetRow.js',
   './js/ui/renderSignature.js',
@@ -96,6 +109,7 @@ const CORE = [
   './js/ui/renderVersionBadge.js',
   './js/ui/renderThemesView.js',
   './js/ui/renderWeekNav.js',
+  './js/ui/renderWeekPayBar.js',
   './js/ui/renderWeekView.js',
   './js/ui/showToast.js',
   './js/ui/startTour.js',

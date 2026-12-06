@@ -10,6 +10,10 @@ import { isDraftEmpty } from '../entries/isDraftEmpty.js';
 import { renderKeypad } from './renderKeypad.js';
 import { renderCodePicker } from './renderCodePicker.js';
 import { renderPayPanel } from './renderPayPanel.js';
+import { renderFieldRow } from './renderFieldRow.js';
+import { renderPayWatermark } from './renderPayWatermark.js';
+import { renderHeadActions } from './renderHeadActions.js';
+import { openMileRateModal } from './openMileRateModal.js';
 import { formatMoney } from '../lib/formatMoney.js';
 import { icon } from '../lib/icon.js';
 import { buzz } from '../lib/buzz.js';
@@ -23,8 +27,10 @@ import { tapPay } from '../entries/tapPay.js';
 import { getActivityCodes } from '../data/getActivityCodes.js';
 import { showToast } from './showToast.js';
 
-const FIELD_KEYS = { location: 'location', load: 'load', tripMiles: 'tripMiles', odometer: 'odometerInput' };
+// The boxes, in Go next order. Truck # and Trailer(s) sit past the first four; the row slides sideways.
+const FIELD_KEYS = { location: 'location', load: 'load', tripMiles: 'tripMiles', odometer: 'odometerInput', truck: 'truck', trailer: 'trailer' };
 const ORDER = Object.keys(FIELD_KEYS);
+const REMIND = ['location', 'load', 'tripMiles', 'odometer']; // truck and trailer change rarely: no reminder
 
 // Today's activities. Every change is saved immediately through onChange.
 // Stops, like lines on the paper sheet. Location and Load # stay until changed or cleared:
@@ -37,7 +43,7 @@ const ORDER = Object.keys(FIELD_KEYS);
 // tapped first get the location typed after. Undo on the arrival that started a stop goes back
 // to the previous stop. No save or next-line step, no questions.
 // simple: the driver tracks activities only, so no boxes, no number pad, and no reminders.
-export function renderStopScreen({ draft, editing, simple = false, canInstall, onInstall, onHelp, onReopen, getDayTaps, getLast, getTodayCount, getTodayPay, getRates, locations, onChange, onNewLocation, onDone, onDelete }) {
+export function renderStopScreen({ draft, editing, simple = false, canInstall, onInstall, onHelp, onReopen, getDayTaps, getLast, getTodayCount, getTodayPay, getWeekPay, onMileRate, getRates, locations, onChange, onNewLocation, onDone, onDelete }) {
   const root = el('div', { className: 'stop' });
   let active = 'location';
   let fresh = true; // first key into a box replaces its value
@@ -76,7 +82,9 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
     Object.assign(draft, {
       location: prev.location || '',
       load: prev.load || '',
-      carried: { location: Boolean(prev.location), load: Boolean(prev.load) },
+      truck: prev.truck || '',
+      trailer: prev.trailer || '',
+      carried: { location: Boolean(prev.location), load: Boolean(prev.load), truck: Boolean(prev.truck), trailer: Boolean(prev.trailer) },
       prevId: prev.id,
       startedBy,
     });
@@ -106,7 +114,7 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
   const goNextReminder = () => {
     const labels = { location: 'location', load: 'load #', tripMiles: 'miles', odometer: 'odometer' };
     const value = (key) => (key === 'location' ? pending ?? draft.location : draft[FIELD_KEYS[key]]);
-    const missing = ORDER.filter((key) => !value(key));
+    const missing = REMIND.filter((key) => !value(key));
     if (!missing.length) return null;
     if (missing.includes(active)) return { title: `Add ${labels[active]}`, sub: 'then Go next' };
     return { title: `Need ${labels[missing[0]]}`, sub: 'tap Go next' };
@@ -261,17 +269,18 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
         clear,
       ];
     }
-    if (active === 'load' && draft.load && !draft.load.endsWith(', ')) {
-      return [{ label: 'Add another #', onclick: () => { fresh = false; set({ load: `${draft.load}, ` }); } }, clear];
+    if ((active === 'load' || active === 'trailer') && draft[active] && !draft[active].endsWith(', ')) {
+      return [{ label: 'Add another #', onclick: () => { fresh = false; set({ [active]: `${draft[active]}, ` }); } }, clear];
     }
     return [clear];
   };
 
   const draw = () => {
-    const last = getLast(draft.id);
+    const last = getLast(draft);
     const full = completeOdometer(draft.odometerInput, last);
-    let odoSub = last != null ? `Last ${last}` : 'Full reading';
-    if (full != null && last != null) odoSub = `${full} (${full - last} mi)`;
+    // Odometer box is the end reading; start is typed in Edit or carried from the last trip on this truck.
+    let odoSub = last != null ? `Start ${last}` : 'Full reading';
+    if (full != null && last != null) odoSub = full < last ? 'Check: below start' : `${full} (${full - last} mi)`;
 
     const field = (key, label, value, sub) =>
       el('button', { type: 'button', className: ['field', active === key && 'active', nudge && nudge.key === key && (nudge.strong ? 'nudge-strong' : 'nudge-soft')].filter(Boolean).join(' '), onclick: () => focus(key) },
@@ -301,12 +310,17 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
       doneLabel: 'Go next',
       doneNudge: Boolean(nudge && nudge.strong),
       doneAlt: goNextReminder(),
-      doneHint: { location: 'Load #', load: 'Load miles', tripMiles: 'Odometer', odometer: 'Location #' }[active],
+      doneHint: { location: 'Load #', load: 'Load miles', tripMiles: 'Odometer', odometer: 'Truck #', truck: 'Trailer', trailer: 'Location #' }[active],
     });
 
     const input = (label, props) => el('label', {}, [label, el('input', props)]);
     const detailsPanel = () => el('div', { className: 'details' }, [
       input('Date', { type: 'date', value: draft.date, onchange: (e) => e.target.value && set({ date: e.target.value }) }),
+      el('div', { className: 'pair' }, [
+        input('Truck #', { value: draft.truck || '', inputmode: 'numeric', oninput: (e) => { draft.truck = e.target.value.trim(); draft.carried = { ...(draft.carried || {}), truck: false }; onChange(draft); } }),
+        input('Trailer(s)', { value: draft.trailer || '', placeholder: '5678, 9012', oninput: (e) => { draft.trailer = e.target.value.trim(); draft.carried = { ...(draft.carried || {}), trailer: false }; onChange(draft); } }),
+      ]),
+      input('Odometer start', { value: draft.odoStart || '', inputmode: 'numeric', placeholder: getLast({ ...draft, odoStart: '' }) != null ? `${getLast({ ...draft, odoStart: '' })} (end of last trip)` : 'Full reading', oninput: (e) => { draft.odoStart = e.target.value.replace(/\D/g, ''); onChange(draft); } }),
       input('Notes', { value: draft.notes, placeholder: 'Wait time, training, vendor #', oninput: (e) => { draft.notes = e.target.value; onChange(draft); } }),
       el('p', { className: 'muted', textContent: draft.taps.length ? 'Each tap at this location, in Central time (payroll). Fix a time or remove a mistake.' : 'No activities tapped here yet.' }),
       ...draft.taps.map((t, i) => el('div', { className: 'end' in t ? 'tap-row timed' : 'tap-row' }, [
@@ -329,6 +343,9 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
       draw();
       flip = false;
     };
+    // Your $ per mile, first in the top-right group; tap to change it in a pop-up.
+    const editRate = () => openMileRateModal(getTodayPay().perMile, (v) => { onMileRate(v); draw(); });
+    const ratePill = el('button', { type: 'button', className: 'pill-btn rate-pill', 'aria-label': 'Change pay per mile', onclick: editRate }, `$${getTodayPay().perMile}/mi`);
     let buttons;
     if (payMode) buttons = [pill('Log', flipTo(false))];
     else if (showDetails) buttons = [pill('Back', () => { showDetails = false; draw(); })];
@@ -348,22 +365,24 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
           : el('small', { textContent: `${count} today` }),
         el('b', { textContent: payMode ? formatMoney(getTodayPay().total) : editing ? formatDayLabel(draft.date) : formatLongDay(draft.date) }),
       ]),
-      ...buttons,
+      renderHeadActions([showDetails || editing ? null : ratePill, ...buttons]),
     ]);
 
     let body;
     if (payMode) {
-      body = renderPayPanel({ rates: getRates(), pay: getTodayPay(), flip });
+      body = renderPayPanel({ rates: getRates(), pay: getTodayPay(), flip, onEditRate: editRate });
     } else if (showDetails) body = [detailsPanel()];
     else if (simple) body = [renderCodePicker({ taps: draft.taps, onTap: tapCode, flip, rates: getRates(), dayTaps: getDayTaps(draft.date), animate })];
     else body = [
           renderCodePicker({ taps: draft.taps, onTap: tapCode, flip, rates: getRates(), dayTaps: getDayTaps(draft.date), animate }),
-          el('div', { className: 'fields' }, [
+          renderFieldRow([
             field('location', 'Location #', pending ?? draft.location, pending !== null ? 'New location' : null),
             field('load', 'Load #', draft.load),
             field('tripMiles', 'Load miles', draft.tripMiles, 'To go'),
-            field('odometer', 'Odometer', draft.odometerInput, odoSub),
-          ]),
+            field('odometer', 'Odometer end', draft.odometerInput, odoSub),
+            field('truck', 'Truck #', draft.truck, draft.truck && draft.carried && draft.carried.truck ? 'Same truck' : null),
+            field('trailer', 'Trailer(s)', draft.trailer),
+          ], active),
           keypad,
         ];
 
@@ -376,7 +395,9 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
 
     root.className = ['stop', showDetails && 'scroll', editing && 'with-bar', intro && 'intro', simple && !payMode && !showDetails && 'simple'].filter(Boolean).join(' ');
     const clocks = payMode || showDetails ? null : el('div', { className: 'clock-strip clock', textContent: formatClock() });
-    root.replaceChildren(head, ...(clocks ? [clocks] : []), ...body, ...(bar ? [bar] : []));
+    // This week's estimate sits behind the cards as a watermark (main Log screen only).
+    const mark = payMode || showDetails || editing ? null : renderPayWatermark(getWeekPay());
+    root.replaceChildren(...(mark ? [mark] : []), head, ...(clocks ? [clocks] : []), ...body, ...(bar ? [bar] : []));
     // Animations play once: the card intro on first open, a tap or undo only on the card touched.
     intro = false;
     if (!nudgeHeld) nudge = null;

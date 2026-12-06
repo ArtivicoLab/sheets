@@ -1,7 +1,7 @@
 import { el } from '../lib/el.js';
 import { getThemes } from '../data/getThemes.js';
 
-export function renderThemesView({ current, onPick }) {
+export function renderThemesView({ current, onPick, night = 'auto', onNight }) {
   const card = (t) => {
     const v = t.vars;
     const picked = t.id === current;
@@ -35,6 +35,11 @@ export function renderThemesView({ current, onPick }) {
   };
   return el('div', {}, [
     el('div', { className: 'appbar title' }, el('b', { textContent: 'Themes' })),
+    el('h2', { textContent: 'Night mode' }),
+    el('div', { className: 'segmented', role: 'radiogroup', 'aria-label': 'Night mode' }, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']].map(([mode, label]) =>
+      el('button', { type: 'button', role: 'radio', 'aria-checked': String(night === mode), onclick: () => onNight(mode) }, label))),
+    el('p', { className: 'muted', textContent: 'Auto follows your phone: dark at night if your phone is set to dark mode. Every theme has a night version.' }),
+    el('h2', { textContent: 'Colors' }),
     el('p', { className: 'muted', textContent: 'Tap a theme to use it. Your pick is saved on this phone.' }),
     el('div', { className: 'theme-grid' }, getThemes().map(card)),
   ]);
