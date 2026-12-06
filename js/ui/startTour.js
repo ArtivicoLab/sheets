@@ -32,6 +32,7 @@ export function startTour({ dontShowAgain = false, onClose }) {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     card.style.top = '';
+    card.style.maxHeight = '';
     card.classList.remove('centered');
     if (!target) {
       hole.className = 'tour-hole none';
@@ -45,9 +46,16 @@ export function startTour({ dontShowAgain = false, onClose }) {
     hole.style.width = `${Math.min(vw - 8, r.width + pad * 2)}px`;
     hole.style.height = `${r.height + pad * 2}px`;
     const h = card.offsetHeight;
-    if (r.bottom + pad + 12 + h < vh) card.style.top = `${r.bottom + pad + 12}px`;
-    else if (r.top - pad - 12 - h > 0) card.style.top = `${r.top - pad - 12 - h}px`;
-    else card.classList.add('centered');
+    const gap = pad + 12;
+    const below = vh - r.bottom - gap - 8;
+    const above = r.top - gap - 8;
+    if (h <= below) card.style.top = `${r.bottom + gap}px`;
+    else if (h <= above) card.style.top = `${r.top - gap - h}px`;
+    else {
+      // Never cover the part being explained: use the bigger free side and let the card scroll inside.
+      card.style.maxHeight = `${Math.max(above, below)}px`;
+      card.style.top = below >= above ? `${r.bottom + gap}px` : `${8}px`;
+    }
   }
 
   function draw() {

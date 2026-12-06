@@ -36,19 +36,34 @@ export function getTourSteps() {
       text: 'Tap S for a store, DC, CP for a pickup, or VNDR for a vendor, then the number. Location and load # stay until you change or clear them. Forgot to enter it first? Type it after; it goes on the activities you already tapped. Tapping AR or AD again starts the next line on your sheet.',
     },
     {
+      target: '.fields-wrap',
+      title: 'More boxes when you swipe',
+      text: 'Swipe the row left or tap the arrow. Odometer end: the reading when you get there; the start comes from your last reading on the same truck and the miles are worked out (a red Check means the end is lower than the start). Truck # and Trailer(s) stay until you change them. Switched trucks this week? Type the new number and its odometer starts fresh. Two trailers: tap Add another #.',
+    },
+    {
       target: '.fields .field:nth-child(4)',
       title: 'Odometer: full number once',
       text: 'The first time, type the whole odometer reading. After that, only the last 3 or 4 digits; the app fills in the rest and works out your miles.',
     },
     {
+      target: '.rate-pill',
+      title: 'Your pay per mile',
+      text: 'This button takes turns showing three things: your rate per mile (it starts at the pay stub rate, $0.6415), Truck $ (this week\'s odometer miles times your rate), and Loads $ (this week\'s load miles you entered times your rate). Miles only, no activities. Tap it to change your rate.',
+    },
+    {
+      target: '.week-pay-slot',
+      title: 'This week, estimated',
+      text: 'What you are on track to make this week, Saturday to Friday: activities at company rates plus load miles at your rate. It also shows faintly behind the cards; now and then the cards soften so you can see it. Tap the bar to open the Week tab.',
+    },
+    {
       target: '.stop-head',
       title: 'Tapped the wrong one?',
-      text: 'Undo takes back your last tap. Edit lets you fix a time or remove one activity. Pay flips the cards to show every rate and what you made today. The ? button brings this tour back any time.',
+      text: 'Undo takes back your last tap. Edit lets you fix a time or remove one activity. Pay flips the cards to show every rate and what you made today. The ? button brings this tour back any time. If the buttons up here do not all fit, slide them sideways.',
     },
     {
       target: '.tabs',
       title: 'Check it every week',
-      text: 'The Week tab is your sheet, filled in as you go, Saturday to Friday. Check each line against the company system, and print it or save it as a PDF for your records. Type straight into the sheet to fix anything. More has your backup and install steps.',
+      text: 'The Week tab is your sheet, filled in as you go, Saturday to Friday. Check each line against the company system, and print it or save it as a PDF for your records. Type straight into the sheet to fix anything. Themes has the colors and night mode. More has your backup and install steps.',
     },
     {
       target: '.tabs button:last-child',

@@ -556,3 +556,6 @@ body:has(.week-pay-slot) .savebar{bottom:calc(94px + env(safe-area-inset-bottom)
 .rate-face:first-child{animation-name:rate-turn-first}
 @keyframes rate-turn-first{0%,30%{opacity:1;transform:none}36%,94%{opacity:0;transform:translateY(-110%)}95%{opacity:0;transform:translateY(110%)}100%{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.rate-face{animation:none !important}.rate-face:nth-child(n+2){display:none}}
+.tour-card{overflow-y:auto;overscroll-behavior:contain}
+/* Skip / Back / Next always visible at the bottom of a tour card, even when its text scrolls */
+.tour-card .tour-actions{position:sticky;bottom:-12px;margin:0 -16px -12px;padding:8px 16px 12px;background:var(--surface);box-shadow:0 -10px 12px -10px rgba(0,0,0,.18)}
