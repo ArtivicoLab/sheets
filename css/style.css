@@ -494,8 +494,8 @@ body.page h2{scroll-margin-top:calc(24px + env(safe-area-inset-top))}
 .pay-watermark-label{margin-top:.3rem;font-size:.85rem;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:var(--text)}
 /* Now and then the cards soften to show the amount behind them, then come back. They stay on top
    and tappable; every tap redraws them, which restarts the wait, so it never fades mid-work. */
-.stop .codes{animation:reveal-mark 26s ease-in-out 8s infinite}
-@keyframes reveal-mark{0%,80%,100%{opacity:1}86%,94%{opacity:.42}}
+.stop .codes{animation:reveal-mark 75s ease-in-out 20s infinite}
+@keyframes reveal-mark{0%,92%,100%{opacity:1}94.5%,97.5%{opacity:.42}}
 .stop .codes:active{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.stop .codes{animation:none}}
 /* Pay side: your $ per mile */
@@ -503,8 +503,8 @@ body.page h2{scroll-margin-top:calc(24px + env(safe-area-inset-top))}
 .mile-line .mile-rate{display:inline-block;width:5.5rem;min-height:36px;margin:0;padding:4px 8px;font-size:16px;text-align:right}
 .mile-line b{margin-left:auto}
 /* The amount brightens while the cards soften, on the same timing, then both settle back */
-.stop .pay-watermark{animation:mark-glow 26s ease-in-out 8s infinite}
-@keyframes mark-glow{0%,80%,100%{opacity:.13}86%,94%{opacity:.5}}
+.stop .pay-watermark{animation:mark-glow 75s ease-in-out 20s infinite}
+@keyframes mark-glow{0%,92%,100%{opacity:.13}94.5%,97.5%{opacity:.5}}
 @media (prefers-reduced-motion:reduce){.stop .pay-watermark{animation:none}}
 /* Top right buttons: one group that slides sideways when they do not all fit; the date never squeezes */
 .stop-head .when{flex:0 0 auto}
@@ -573,8 +573,8 @@ html[data-weekend="on"] body::before{background-image:radial-gradient(70% 45% at
 /* 3. Gold shimmer: a soft shine sweeps across the activity cards now and then */
 html[data-weekend="on"] .codes > .code::before{content:"";position:absolute;inset:0;z-index:2;border-radius:var(--radius);pointer-events:none;
   background:linear-gradient(110deg,transparent 30%,rgba(255,236,170,.55) 48%,rgba(255,255,255,.75) 50%,rgba(255,236,170,.55) 52%,transparent 70%);
-  background-size:300% 100%;background-position:150% 0;animation:we-shine 7s ease-in-out infinite;animation-delay:calc(var(--i) * 90ms)}
-@keyframes we-shine{0%,70%{background-position:150% 0}100%{background-position:-50% 0}}
+  background-size:300% 100%;background-position:150% 0;animation:we-shine var(--shine-dur,22s) ease-in-out var(--shine-delay,0s) infinite}
+@keyframes we-shine{0%,88%{background-position:150% 0}100%{background-position:-50% 0}}
 /* 4 and 5. Weekend pay bar: gold shimmer and a WEEKEND tag with the extra earned */
 .week-pay-bar.weekend{background:linear-gradient(100deg,var(--surface) 0%,color-mix(in srgb,#ffb020 22%,var(--surface)) 50%,var(--surface) 100%);background-size:200% 100%;animation:we-bar 5s ease-in-out infinite}
 @keyframes we-bar{0%,100%{background-position:0 0}50%{background-position:100% 0}}

@@ -35,9 +35,10 @@ export function renderCodePicker({ taps, onTap, pay, flip, rates = {}, dayTaps =
     } else if (running) sub = `Since ${formatTime(latest.time)} CT`;
     else if (latest && c.timed) sub = formatDuration(tapMinutes(latest));
     else if (latest) sub = `${mine.length > 1 ? `${mine.length}x ` : ''}${formatTime(latest.time)} CT`;
+    // Weekend gold shine: each card gets its own random speed and start, so they never sweep together.
     const touched = animate && animate.code === c.code ? `just-${animate.kind}` : '';
     const cls = ['code', `g-${c.group}`, `c-${c.code}`, c.timed && 'timed', running && 'running', pay && 'back', touched].filter(Boolean).join(' ');
-    return el('button', { type: 'button', className: cls, style: `--i:${index}`, 'aria-pressed': String(pressed), onclick: () => onTap(c) }, [
+    return el('button', { type: 'button', className: cls, style: `--i:${index};--shine-dur:${(16 + Math.random() * 14).toFixed(1)}s;--shine-delay:${(-Math.random() * 30).toFixed(1)}s`, 'aria-pressed': String(pressed), onclick: () => onTap(c) }, [
       el('span', { className: 'code-top' }, [icon(c.icon), el('b', { textContent: c.code })]),
       el('small', { textContent: sub }),
       !pay && rates[c.code] ? priceTag(c, rates[c.code], dayTaps) : null,
