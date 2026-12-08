@@ -1,7 +1,7 @@
 // Offline support: serve the app from the phone, refresh files in the background when online.
 // CACHE carries the app version: keep it equal to getVersion() in js/data/getVersion.js.
 // Changing it makes every phone drop the old files and load the new release.
-const CACHE = 'activity-1.6.2';
+const CACHE = 'activity-1.6.3';
 // Every file the app needs, saved on install so it opens with no signal on the very first try.
 // When you add or rename a file in js/, add it here too.
 const CORE = [
@@ -30,6 +30,7 @@ const CORE = [
   './js/entries/newDraft.js',
   './js/entries/odometerStart.js',
   './js/entries/previousOdometer.js',
+  './js/entries/weekTruck.js',
   './js/entries/recentLocations.js',
   './js/entries/recomputeMiles.js',
   './js/entries/tapPay.js',

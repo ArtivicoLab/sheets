@@ -43,6 +43,7 @@ import { isInstalled } from './lib/isInstalled.js';
 import { renderInstallHelp } from './ui/renderInstallHelp.js';
 import { startTour } from './ui/startTour.js';
 import { renderVersionBadge } from './ui/renderVersionBadge.js';
+import { weekTruck } from './entries/weekTruck.js';
 import { renderSignature } from './ui/renderSignature.js';
 import { loadTourSeen } from './storage/loadTourSeen.js';
 import { saveTourSeen } from './storage/saveTourSeen.js';
@@ -79,7 +80,15 @@ function init() {
   if (draft) draft = toDraft(migrateToCentral(draft));
   // The current line is always already in entries; a line from an earlier day is finished.
   if (draft && !isDraftEmpty(draft)) entries = upsertEntry(entries, draftToEntry(draft, odometerStart(entries, draft)));
-  if (!draft || draft.date !== todayString()) draft = newDraft(todayString());
+  // A fresh line keeps the truck # through the week; only a new week or a typed number changes it.
+  const freshDraft = (prev, list) => {
+    const today = todayString();
+    const d = newDraft(today);
+    const kept = prev && prev.truck && weekStart(prev.date) === weekStart(today) ? prev.truck : weekTruck(list, today);
+    if (kept) Object.assign(d, { truck: kept, carried: { truck: true } });
+    return d;
+  };
+  if (!draft || draft.date !== todayString()) draft = freshDraft(draft, entries);
   saveEntries(entries);
   const route = readRoute();
   const state = { mileRate: loadMileRate(), rates: loadRates(), entries, view: route.view, week: route.week ? weekStart(route.week) : weekStart(todayString()), editing: null, draft };
@@ -209,7 +218,7 @@ function init() {
       onDelete: (id) => {
         save(deleteEntry(state.entries, id));
         if (id === state.draft.id) {
-          state.draft = newDraft(todayString());
+          state.draft = freshDraft(state.draft, state.entries);
           saveDraft(state.draft);
         }
         backToWeek(editing.date);
