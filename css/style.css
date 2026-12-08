@@ -641,16 +641,25 @@ html[data-weekend="on"] .field.active{border-color:#ffb020;background:color-mix(
 @keyframes xm-fall{0%{transform:translate(0,0)}50%{transform:translate(14px,52vh)}100%{transform:translate(-6px,105vh)}}
 /* 3. Red and green glow in the page background */
 html[data-christmas="on"] body::before{background-image:radial-gradient(70% 45% at 0% 0%,rgba(220,40,50,.22),transparent 70%),radial-gradient(60% 40% at 100% 18%,rgba(40,170,80,.2),transparent 70%),radial-gradient(80% 50% at 50% 105%,rgba(255,200,60,.16),transparent 70%)}
-/* 4. Footer: a candy cane stripe along the top of the tab bar and pay bar, red active tab */
-html[data-christmas="on"] .tabs{border-top:0}
-html[data-christmas="on"] .week-pay-bar{position:relative;border-top:0}
-html[data-christmas="on"] .tabs::before,html[data-christmas="on"] .week-pay-bar::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;pointer-events:none;
-  background:repeating-linear-gradient(135deg,#d4252e 0 8px,#fff 8px 16px,#1f9a4a 16px 24px,#fff 24px 32px)}
+/* 4. Footer: a string of lights hanging along the top of the pay bar, twinkling, red active tab */
+html[data-christmas="on"] .week-pay-bar{position:relative}
+html[data-christmas="on"] .week-pay-bar::before,html[data-christmas="on"] .week-pay-bar::after{content:"";position:absolute;top:-2px;left:0;right:0;height:16px;pointer-events:none;z-index:2;background-size:64px 16px;background-repeat:repeat-x}
+html[data-christmas="on"] .week-pay-bar::before{
+  background-image:linear-gradient(rgba(40,60,40,.55),rgba(40,60,40,.55)),radial-gradient(4px 5px at 8px 8px,#e8333a 98%,transparent),radial-gradient(4px 5px at 24px 8px,#2fbf5b 98%,transparent),radial-gradient(4px 5px at 40px 8px,#ffc93c 98%,transparent),radial-gradient(4px 5px at 56px 8px,#3c9dff 98%,transparent);
+  background-size:100% 1.5px,64px 16px,64px 16px,64px 16px,64px 16px;background-position:0 2px,0 0,0 0,0 0,0 0}
+html[data-christmas="on"] .week-pay-bar::after{
+  background-image:radial-gradient(9px 9px at 8px 8px,rgba(232,51,58,.7),transparent),radial-gradient(9px 9px at 24px 8px,rgba(47,191,91,.7),transparent),radial-gradient(9px 9px at 40px 8px,rgba(255,201,60,.75),transparent),radial-gradient(9px 9px at 56px 8px,rgba(60,157,255,.7),transparent);
+  animation:xm-glow 1.6s ease-in-out infinite alternate}
+@keyframes xm-glow{from{opacity:.15}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){html[data-christmas="on"] .week-pay-bar::after{animation:none}}
 html[data-christmas="on"] .tabs button[aria-current="true"]{color:#d4252e}
 /* 5. Buttons: a soft snow cap on the activity cards and keypad keys; Go next in Christmas red */
-html[data-christmas="on"] .codes > .code::after,html[data-christmas="on"] .keypad .keys button::after{content:"";position:absolute;top:-3px;left:8%;right:8%;height:7px;z-index:3;pointer-events:none;
+html[data-christmas="on"] .codes > .code:not(.just-tap)::after,html[data-christmas="on"] .keypad .keys button::after{content:"";position:absolute;top:-3px;left:8%;right:8%;height:7px;z-index:3;pointer-events:none;
   border-radius:8px 8px 50% 50%/8px 8px 100% 100%;background:#fff;box-shadow:0 1px 2px rgba(80,110,150,.35)}
 html[data-christmas="on"] .keypad .keys button{position:relative}
+/* the snow stays clear of the price tag in the top right corner, and the price sits above it */
+html[data-christmas="on"] .codes > .code:not(.just-tap)::after{right:44%}
+html[data-christmas="on"] .price{z-index:4}
 html[data-christmas="on"] .keypad .keys button.primary:not(.alt){background:linear-gradient(120deg,#d4252e,#a81c24);color:#fff;border-color:transparent}
 @media print{.xm-layer{display:none}}
 @media (prefers-reduced-motion:reduce){.xm-bulb{animation:none}.xm-snow{display:none}}
