@@ -139,7 +139,7 @@ label{display:block;margin:0 0 12px;font-size:.85rem;color:var(--muted);font-wei
 .savebar{position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));padding:8px 14px;display:grid;gap:8px;max-width:640px;margin:0 auto;background:var(--bg)}
 .savebar.two{grid-template-columns:1fr 2fr}
 .savebar button{min-height:52px}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:0;background:transparent;min-height:62px;color:var(--muted);font-size:.72rem;font-weight:600}
 .tabs button[aria-current="true"]{color:var(--accent)}
 .tabs button:active{transform:none}
@@ -559,6 +559,54 @@ body:has(.week-pay-slot) .savebar{bottom:calc(94px + env(safe-area-inset-bottom)
 .tour-card{overflow-y:auto;overscroll-behavior:contain}
 /* Skip / Back / Next always visible at the bottom of a tour card, even when its text scrolls */
 .tour-card .tour-actions{position:sticky;bottom:-12px;margin:0 -16px -12px;padding:8px 16px 12px;background:var(--surface);box-shadow:0 -10px 12px -10px rgba(0,0,0,.18)}
+
+/* ================= Off day: the activity section plays this week as a slideshow ================= */
+/* It takes the cards' place; the cards stay faded behind it. Big thin numbers, like the pay watermark. */
+.off-screen{flex:6 1 0;min-height:0;position:relative}
+.stop.simple .off-screen{flex:1 1 0}
+@media (max-height:620px){.off-screen{flex:5 1 0}}
+.off-screen .off-bg{position:absolute;inset:0;display:flex;flex-direction:column;opacity:.16;filter:blur(1px) saturate(.7);pointer-events:none}
+.off-screen .off-bg .codes{flex:1}
+.slides{position:absolute;inset:0;z-index:1;display:block;width:100%;padding:0;border:0;border-radius:var(--radius);background:transparent;color:var(--text);text-align:center;overflow:hidden}
+.slides:active{transform:none}
+.slide{position:absolute;inset:0 0 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px 16px;opacity:0;transform:translateX(24px);transition:opacity .6s ease,transform .6s ease}
+.slide.on{opacity:1;transform:none}
+.slide-kicker{font-size:.8rem;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--muted)}
+.slide-big{display:flex;flex-direction:column;align-items:center;min-width:0}
+.slide-big b{font-size:clamp(2.6rem,15vw,4.8rem);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;
+  background:linear-gradient(120deg,var(--focus,var(--accent)),var(--code-SD,var(--stop-fg,var(--accent))) 50%,var(--code-LO,var(--layover-fg,var(--accent))));-webkit-background-clip:text;background-clip:text;color:transparent}
+.slide-big span{margin-top:4px;font-size:.78rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--text)}
+.slide-pair{display:flex;justify-content:center;gap:28px}
+.slide-pair .slide-big b{font-size:clamp(2.2rem,12vw,3.8rem)}
+.slide-line{display:flex;gap:10px;justify-content:center;margin:0;font-size:.95rem;color:var(--muted)}
+.slide-line b{color:var(--text)}
+.slide-bar{display:grid;grid-template-columns:2.4em minmax(0,14em) 1.6em;align-items:center;gap:8px;font-size:.9rem;font-weight:700}
+.slide-track{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.slide-track i{display:block;height:100%;border-radius:999px;background:var(--fg,var(--accent))}
+.slide-dots{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:6px}
+.slide-dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:background .3s,width .3s}
+.slide-dots i.on{width:16px;border-radius:3px;background:var(--focus,var(--accent))}
+@media (max-height:620px){.slide{gap:4px}.slide-big b{font-size:2.4rem}.slide-pair .slide-big b{font-size:2.1rem}}
+/* Pressing Off: the cards part like doors (left two of each row slide left, right two slide right),
+   swing back closed, and fade behind the slideshow, which comes in once they close */
+.off-screen.door{overflow:hidden}
+.off-screen.door .off-bg{animation:door-fade 1.8s ease forwards}
+.off-screen.door .codes > .code:nth-child(4n+1),.off-screen.door .codes > .code:nth-child(4n+2){animation:door-left 1.8s cubic-bezier(.65,0,.35,1)}
+.off-screen.door .codes > .code:nth-child(4n+3),.off-screen.door .codes > .code:nth-child(4n+4){animation:door-right 1.8s cubic-bezier(.65,0,.35,1)}
+.off-screen.door .slides{animation:slides-in 1.8s ease}
+@keyframes door-fade{0%,55%{opacity:1;filter:none}100%{opacity:.16;filter:blur(1px) saturate(.7)}}
+@keyframes door-left{0%{transform:none}35%,50%{transform:translateX(calc(-200% - 24px))}85%,100%{transform:none}}
+@keyframes door-right{0%{transform:none}35%,50%{transform:translateX(calc(200% + 24px))}85%,100%{transform:none}}
+@keyframes slides-in{0%,70%{opacity:0}100%{opacity:1}}
+/* Back to work: the faded cards part like doors again and close back at full color */
+.codes.door-back{overflow:hidden}
+.codes.door-back > .code:nth-child(4n+1),.codes.door-back > .code:nth-child(4n+2){animation:door-back-left 1.6s cubic-bezier(.65,0,.35,1)}
+.codes.door-back > .code:nth-child(4n+3),.codes.door-back > .code:nth-child(4n+4){animation:door-back-right 1.6s cubic-bezier(.65,0,.35,1)}
+@keyframes door-back-left{0%{transform:none;opacity:.16}35%,50%{transform:translateX(calc(-200% - 24px));opacity:1}85%,100%{transform:none;opacity:1}}
+@keyframes door-back-right{0%{transform:none;opacity:.16}35%,50%{transform:translateX(calc(200% + 24px));opacity:1}85%,100%{transform:none;opacity:1}}
+/* Off tab in the footer: lit up while off */
+.tabs .off-tab[aria-pressed="true"]{color:var(--focus,var(--accent))}
+@media (prefers-reduced-motion:reduce){.slide{transition:none;transform:none}.off-screen.door .off-bg,.off-screen.door .codes > .code,.off-screen.door .slides,.codes.door-back > .code{animation:none}}
 
 /* ================= Weekend mode (Saturday and Sunday, payroll clock) ================= */
 /* 1. Rainbow edge: a thin glowing border around the whole screen, slowly cycling colors */

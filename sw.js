@@ -1,7 +1,7 @@
 // Offline support: serve the app from the phone, refresh files in the background when online.
 // CACHE carries the app version: keep it equal to getVersion() in js/data/getVersion.js.
 // Changing it makes every phone drop the old files and load the new release.
-const CACHE = 'activity-1.6.5';
+const CACHE = 'activity-1.6.6';
 // Every file the app needs, saved on install so it opens with no signal on the very first try.
 // When you add or rename a file in js/, add it here too.
 const CORE = [
@@ -82,6 +82,8 @@ const CORE = [
   './js/storage/loadEntries.js',
   './js/storage/loadFlag.js',
   './js/storage/loadMileRate.js',
+  './js/storage/loadOffDay.js',
+  './js/storage/saveOffDay.js',
   './js/storage/loadNight.js',
   './js/storage/loadRates.js',
   './js/storage/loadSimpleMode.js',
@@ -99,6 +101,7 @@ const CORE = [
   './js/ui/burstConfetti.js',
   './js/ui/driveTruck.js',
   './js/ui/renderChristmas.js',
+  './js/ui/renderWeekGlance.js',
   './js/ui/renderCodePicker.js',
   './js/ui/renderCredit.js',
   './js/ui/openMileRateModal.js',

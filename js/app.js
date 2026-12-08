@@ -44,6 +44,8 @@ import { renderInstallHelp } from './ui/renderInstallHelp.js';
 import { startTour } from './ui/startTour.js';
 import { renderVersionBadge } from './ui/renderVersionBadge.js';
 import { weekTruck } from './entries/weekTruck.js';
+import { loadOffDay } from './storage/loadOffDay.js';
+import { saveOffDay } from './storage/saveOffDay.js';
 import { renderSignature } from './ui/renderSignature.js';
 import { loadTourSeen } from './storage/loadTourSeen.js';
 import { saveTourSeen } from './storage/saveTourSeen.js';
@@ -167,7 +169,11 @@ function init() {
   const renderLog = () => {
     const editing = state.editing;
     const current = editing || state.draft;
+    const door = state.door;
+    state.door = null;
     return renderStopScreen({
+      door,
+      onOffChange: (d) => { state.door = d; render(); },
       draft: current,
       editing: Boolean(editing),
       getLast: (row) => odometerStart(state.entries, row),
@@ -200,6 +206,7 @@ function init() {
       getWeekPay: () => estimateEarnings(entriesInWeek(state.entries, weekStart(todayString())), state.rates, state.mileRate).total,
       // This week's miles: driven (odometer, truck) and load miles entered.
       getWeekMiles: () => mileTotals(entriesInWeek(state.entries, weekStart(todayString()))),
+      getWeekEntries: () => entriesInWeek(state.entries, weekStart(todayString())),
       weekend: () => isWeekendNow(),
       getStreak: () => weekendStreak(state.entries, todayString()),
       onWeekendTap: weekendTap,
@@ -309,7 +316,13 @@ function init() {
   const render = () => {
     writeRoute(state.view, state.week);
     const shown = state.editing ? null : state.view;
-    nav.replaceChildren(renderSignature(), ...renderTabs(shown, (view) => go(view), shown !== lastTab));
+    const offDay = loadOffDay() === todayString();
+    // Off tab: switch the off day on or off and show it on the Log screen, doors and all.
+    const toggleOff = () => {
+      saveOffDay(offDay ? '' : todayString());
+      go('log', { door: offDay ? 'close' : 'open' });
+    };
+    nav.replaceChildren(renderSignature(), ...renderTabs(shown, (view) => go(view), shown !== lastTab, offDay, toggleOff));
     showWeekPay();
     lastTab = shown;
     const renderThemes = () => renderThemesView({

@@ -13,6 +13,9 @@ import { renderPayPanel } from './renderPayPanel.js';
 import { renderFieldRow } from './renderFieldRow.js';
 import { renderPayWatermark } from './renderPayWatermark.js';
 import { renderHeadActions } from './renderHeadActions.js';
+import { renderWeekGlance } from './renderWeekGlance.js';
+import { loadOffDay } from '../storage/loadOffDay.js';
+import { saveOffDay } from '../storage/saveOffDay.js';
 import { openMileRateModal } from './openMileRateModal.js';
 import { getWeekendLines } from '../data/getWeekendLines.js';
 import { formatMoney } from '../lib/formatMoney.js';
@@ -44,7 +47,7 @@ const REMIND = ['location', 'load', 'tripMiles', 'odometer']; // truck and trail
 // tapped first get the location typed after. Undo on the arrival that started a stop goes back
 // to the previous stop. No save or next-line step, no questions.
 // simple: the driver tracks activities only, so no boxes, no number pad, and no reminders.
-export function renderStopScreen({ draft, editing, simple = false, canInstall, onInstall, onHelp, onReopen, getDayTaps, getLast, getTodayCount, getTodayPay, getWeekPay, getWeekMiles, onMileRate, weekend = () => false, getStreak = () => 0, onWeekendTap = () => {}, getRates, locations, onChange, onNewLocation, onDone, onDelete }) {
+export function renderStopScreen({ door: doorAtStart = null, onOffChange = () => {}, draft, editing, simple = false, canInstall, onInstall, onHelp, onReopen, getDayTaps, getLast, getTodayCount, getTodayPay, getWeekPay, getWeekMiles, getWeekEntries = () => [], onMileRate, weekend = () => false, getStreak = () => 0, onWeekendTap = () => {}, getRates, locations, onChange, onNewLocation, onDone, onDelete }) {
   const root = el('div', { className: 'stop' });
   let active = 'location';
   let fresh = true; // first key into a box replaces its value
@@ -57,6 +60,7 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
   let nudgeHeld = false; // keep the reminder through the banner's redraw
   let note = '';
   let timer;
+  let door = doorAtStart; // 'open' right after Off, 'close' right after Back to work: plays once
   let pending = null; // a new location being typed while the current row already has activities
 
   const set = (changes) => {
@@ -368,6 +372,9 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
       el('span', { className: 'rate-face', textContent: `Truck ${dollars(wk.driven)}` }),
       el('span', { className: 'rate-face', textContent: `Loads ${dollars(wk.load)}` }),
     ]);
+    // Off day: the week at a glance replaces the cards until Back to work, or the next day.
+    const off = !editing && loadOffDay() === todayString();
+    const setOff = (on) => () => { saveOffDay(on ? todayString() : ''); onOffChange(on ? 'open' : 'close'); };
     let buttons;
     if (payMode) buttons = [pill('Log', flipTo(false))];
     else if (showDetails) buttons = [pill('Back', () => { showDetails = false; draw(); })];
@@ -377,6 +384,7 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
         editing ? null : pill('Pay', flipTo(true)),
         !editing && canInstall() ? el('button', { type: 'button', className: 'pill-btn install-btn', 'aria-label': 'Install app', title: 'Install app', onclick: onInstall }, icon('install')) : null,
         pill('Edit', () => { showDetails = true; draw(); }),
+        editing ? null : off ? pill('Back to work', setOff(false)) : pill('Off', setOff(true)),
         editing ? null : el('button', { type: 'button', className: 'pill-btn help-btn', 'aria-label': 'How to use the app', title: 'How to use the app', textContent: '?', onclick: onHelp }),
       ];
     }
@@ -392,13 +400,25 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
       renderHeadActions([showDetails || editing ? null : ratePill, ...buttons]),
     ]);
 
+    // Off day: the activity section becomes a little screen playing the week, cards faded behind it.
+    const codesSection = () => {
+      const picker = renderCodePicker({ taps: draft.taps, onTap: tapCode, flip, rates: getRates(), dayTaps: getDayTaps(draft.date), animate });
+      if (!off) {
+        if (door === 'close') picker.classList.add('door-back');
+        return picker;
+      }
+      return el('div', { className: door === 'open' ? 'off-screen door' : 'off-screen' }, [
+        el('div', { className: 'off-bg', inert: true, 'aria-hidden': 'true' }, picker),
+        renderWeekGlance(getWeekEntries(), getWeekPay()),
+      ]);
+    };
     let body;
     if (payMode) {
       body = renderPayPanel({ rates: getRates(), pay: getTodayPay(), flip, onEditRate: editRate });
     } else if (showDetails) body = [detailsPanel()];
-    else if (simple) body = [renderCodePicker({ taps: draft.taps, onTap: tapCode, flip, rates: getRates(), dayTaps: getDayTaps(draft.date), animate })];
+    else if (simple) body = [codesSection()];
     else body = [
-          renderCodePicker({ taps: draft.taps, onTap: tapCode, flip, rates: getRates(), dayTaps: getDayTaps(draft.date), animate }),
+          codesSection(),
           renderFieldRow([
             field('location', 'Location #', pending ?? draft.location, pending !== null ? 'New location' : null),
             field('load', 'Load #', draft.load),
@@ -420,12 +440,13 @@ export function renderStopScreen({ draft, editing, simple = false, canInstall, o
     root.className = ['stop', showDetails && 'scroll', editing && 'with-bar', intro && 'intro', simple && !payMode && !showDetails && 'simple'].filter(Boolean).join(' ');
     const clocks = payMode || showDetails ? null : el('div', { className: 'clock-strip clock', textContent: formatClock() });
     // This week's estimate sits behind the cards as a watermark (main Log screen only).
-    const mark = payMode || showDetails || editing ? null : renderPayWatermark(getWeekPay());
+    const mark = payMode || showDetails || editing || off ? null : renderPayWatermark(getWeekPay());
     root.replaceChildren(...(mark ? [mark] : []), head, ...(clocks ? [clocks] : []), ...body, ...(bar ? [bar] : []));
     // Animations play once: the card intro on first open, a tap or undo only on the card touched.
     intro = false;
     if (!nudgeHeld) nudge = null;
     animate = null;
+    door = null;
   };
 
   draw();
