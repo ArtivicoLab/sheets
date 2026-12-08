@@ -62,6 +62,8 @@ import { saveFlag } from './storage/saveFlag.js';
 import { weekendStreak } from './entries/weekendStreak.js';
 import { burstConfetti } from './ui/burstConfetti.js';
 import { driveTruck } from './ui/driveTruck.js';
+import { isChristmasNow } from './lib/isChristmasNow.js';
+import { renderChristmas } from './ui/renderChristmas.js';
 import { openWeekendWrap } from './ui/openWeekendWrap.js';
 
 function init() {
@@ -332,8 +334,17 @@ function init() {
 
   render();
   registerServiceWorker();
+  // Christmas mode: December 1 to 26 Central. Styles key off html[data-christmas="on"].
+  let christmasLayer = null;
+  const applyChristmas = () => {
+    const on = isChristmasNow();
+    document.documentElement.dataset.christmas = on ? 'on' : 'off';
+    if (on && !christmasLayer) document.body.append((christmasLayer = renderChristmas()));
+    if (!on && christmasLayer) { christmasLayer.remove(); christmasLayer = null; }
+  };
   applyWeekend();
-  setInterval(applyWeekend, 60000);
+  applyChristmas();
+  setInterval(() => { applyWeekend(); applyChristmas(); }, 60000);
   if (isWeekendNow()) setTimeout(driveTruck, 900);
   setTimeout(maybeWrapUp, 1500);
   // First-time walkthrough: opens on the Log tab until the driver ticks "Don't show this again".
